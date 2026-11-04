@@ -1,0 +1,39 @@
+<p><%= @instruction %></p>
+
+<h2>Procurement request #<%= @snapshot[:id] %></h2>
+
+<table cellpadding="6" cellspacing="0" border="0">
+  <tr><th align="left">Work package</th><td><%= @snapshot[:work_package_subject] %></td></tr>
+  <tr><th align="left">Requester</th><td><%= @snapshot[:requester_name] %></td></tr>
+  <tr><th align="left">Reviewer</th><td><%= @snapshot[:reviewer_name] %></td></tr>
+  <tr><th align="left">Approver</th><td><%= @snapshot[:approver_name] %></td></tr>
+  <tr><th align="left">Status</th><td><%= @snapshot[:status].to_s.humanize %></td></tr>
+  <tr><th align="left">Revision</th><td><%= @snapshot[:revision] %></td></tr>
+  <tr><th align="left">Estimated total</th><td><%= number_with_precision(@snapshot[:total], precision: 2, delimiter: ",") %></td></tr>
+</table>
+
+<h3>Items</h3>
+<table cellpadding="6" cellspacing="0" border="1" style="border-collapse: collapse">
+  <thead>
+    <tr>
+      <th align="left">Description</th>
+      <th align="right">Quantity</th>
+      <th align="left">Unit</th>
+      <th align="right">Estimated rate</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @snapshot[:items].each do |item| %>
+      <tr>
+        <td><%= item[:description] %></td>
+        <td align="right"><%= item[:quantity] %></td>
+        <td><%= item[:unit] %></td>
+        <td align="right"><%= number_with_precision(item[:estimated_rate], precision: 2, delimiter: ",") %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<p><a href="<%= @request_url %>">Open this procurement request in OpenProject</a></p>
+
+<p style="color: #666; font-size: 12px">This notification was sent immediately by the Mahabir Procurement plugin.</p>

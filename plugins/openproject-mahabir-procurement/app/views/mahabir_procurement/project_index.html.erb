@@ -1,0 +1,9 @@
+<% html_title "Procurements - #{@project.name}" %>
+
+<iframe
+  src="/projects/<%= ERB::Util.url_encode(@project.identifier) %>/procurements/frame"
+  title="Project procurements"
+  width="100%"
+  height="1000"
+  frameborder="0">
+</iframe>

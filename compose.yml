@@ -1,0 +1,87 @@
+services:
+  openproject-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: openproject
+      POSTGRES_USER: openproject
+      POSTGRES_PASSWORD: ${OPENPROJECT_DB_PASSWORD}
+    volumes:
+      - openproject-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openproject -d openproject"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  procurement-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: procurement
+      POSTGRES_USER: procurement
+      POSTGRES_PASSWORD: ${PROCUREMENT_DB_PASSWORD}
+    volumes:
+      - procurement-db:/var/lib/postgresql/data
+      - ./procurement-service/db/init.sql:/docker-entrypoint-initdb.d/001-procurement.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U procurement -d procurement"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  openproject:
+    build:
+      context: .
+      dockerfile: docker/openproject/Dockerfile
+      args:
+        OPENPROJECT_TAG: ${OPENPROJECT_TAG:-17.0.2}
+    depends_on:
+      openproject-db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://openproject:${OPENPROJECT_DB_PASSWORD}@openproject-db/openproject
+      OPENPROJECT_HOST__NAME: ${OPENPROJECT_HOST:-localhost:8080}
+      OPENPROJECT_HTTPS: "false"
+      OPENPROJECT_HSTS: "false"
+      SECRET_KEY_BASE: ${OPENPROJECT_SECRET_KEY_BASE}
+      OPENPROJECT_DEFAULT__LANGUAGE: en
+      OPENPROJECT_COLLABORATIVE__EDITING__HOCUSPOCUS__SECRET: "!!str ''"
+      EMAIL_DELIVERY_METHOD: smtp
+      SMTP_ADDRESS: mailpit
+      SMTP_PORT: "1025"
+      SMTP_AUTHENTICATION: none
+      SMTP_ENABLE_STARTTLS_AUTO: "false"
+      OPENPROJECT_MAIL__FROM: notifications@mahabir.demo
+      PROCUREMENT_SERVICE_URL: http://procurement:8090
+      PROCUREMENT_EMAIL_TO: ${PROCUREMENT_EMAIL_TO}
+    ports:
+      - "8080:80"
+    volumes:
+      - openproject-assets:/var/openproject/assets
+      - ./Gemfile.plugins:/app/Gemfile.plugins:ro
+      - ./plugins/openproject-mahabir-procurement:/app/vendor/plugins/openproject-mahabir-procurement:ro
+
+  procurement:
+    build:
+      context: procurement-service
+    depends_on:
+      procurement-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://procurement:${PROCUREMENT_DB_PASSWORD}@procurement-db/procurement
+      OPENPROJECT_ORIGIN: http://${OPENPROJECT_HOST:-localhost:8080}
+      PROCUREMENT_EMAIL_TO: ${PROCUREMENT_EMAIL_TO}
+
+    ports:
+      - "127.0.0.1:8090:8090"
+
+volumes:
+  openproject-db:
+  procurement-db:
+  openproject-assets:

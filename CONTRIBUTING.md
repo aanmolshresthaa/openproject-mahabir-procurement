@@ -36,12 +36,13 @@ runtime features, and meaningful behavior tests as those features are added.
 
 ## Remote setup
 
-No remote repository is configured yet. After the owner chooses a private GitHub
-repository, add its URL and push `main`, `prototype-baseline`, and the feature
-branch. Do not push local secrets or data. Inspect tracked files first.
+The private repository is
+<https://github.com/Notblup/openproject-mahabir-procurement>, configured as
+`origin`. It contains `main`, the `prototype-baseline` tag, and the production
+feature branch. Do not push local secrets or data. Inspect tracked files first.
 
 The GitHub Actions workflow runs scaffold checks on pushes and pull requests.
-After publishing, configure a ruleset for `main`: require pull requests, one
+Configure a ruleset for `main`: require pull requests, one
 approval, resolution of review comments, and the `Plugin scaffold checks` check;
 block force pushes/deletion. These are hosting settings and are not enforced by
 this repository template. Add actual reviewer handles when known.

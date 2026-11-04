@@ -20,7 +20,8 @@ frontend loading. For uninstall, remove the gem entry and rebuild the host.
 ## Contribution and status
 
 Use the repository's `CONTRIBUTING.md` and pull-request template. Report bugs
-through that repository once its remote is configured. This foundation is not
-a production release. Authors: Mahabir International contributors.
+through <https://github.com/Notblup/openproject-mahabir-procurement/issues>.
+This foundation is not a production release.
+Authors: Mahabir International contributors.
 
 License: GNU GPL version 3 only; see `LICENSE.md`.

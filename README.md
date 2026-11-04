@@ -1,5 +1,10 @@
 # Mahabir International procurement demo
 
+Production redevelopment starts in [`production/`](production/README.md).
+The root Compose stack and existing `plugins/` and `procurement-service/`
+directories remain the prototype, preserved by the `prototype-baseline` Git tag.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for branches and code review.
+
 This repository runs a pinned OpenProject demo and an isolated procurement
 database. Procurement code must never write to OpenProject's database.
 

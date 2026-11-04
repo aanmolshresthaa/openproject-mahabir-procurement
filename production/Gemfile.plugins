@@ -1,0 +1,9 @@
+# frozen_string_literal: true
+
+# Sample for an isolated OpenProject host. Mount/copy the production gem at this
+# path. Replace the prototype gem entry instead of installing both variants.
+group :opf_plugins do
+  gem "openproject-mahabir-procurement",
+      path: "/app/vendor/plugins/openproject-mahabir-procurement",
+      require: "open_project/mahabir_procurement"
+end

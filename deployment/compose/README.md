@@ -7,7 +7,7 @@ Use the existing Dokploy OpenProject Compose file first, and this pinned overrid
 3. Validate the combined model before applying it. Run from the existing Compose project directory using the same project name. Example for a base file named `compose.yaml`:
 
 ```sh
-PROCUREMENT_BASE_COMPOSE_FILE="$PWD/compose.yaml" docker compose -f compose.yaml -f 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#compose-v2:deployment/compose/compose.procurement.yaml' config --quiet
+PROCUREMENT_BASE_COMPOSE_FILE="$PWD/compose.yaml" docker compose -f compose.yaml -f 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#compose-v3:deployment/compose/compose.procurement.yaml' config --quiet
 ```
 
 The current 0.0.1 gem requires exactly OpenProject 18.0.2. Confirm the existing server version before migration. Preserve the current main PostgreSQL 18 database image and volume mount. The separate procurement database uses PostgreSQL 17. Test the full deployment and notifications on a staging copy first; email delivery is still to be verified.
@@ -15,9 +15,13 @@ The current 0.0.1 gem requires exactly OpenProject 18.0.2. Confirm the existing 
 4. Use the existing Dokploy Compose deployment command and insert the second `-f` argument immediately after its existing base file argument. Keep its `-p`, actual file path, and existing `up` flags. For example, if the command already uses `-p msi -f compose.yaml`:
 
 ```sh
-compose -p msi -f compose.yaml -f 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#compose-v2:deployment/compose/compose.procurement.yaml' up -d --build
+compose -p msi -f compose.yaml -f 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#compose-v3:deployment/compose/compose.procurement.yaml' up -d --build
 ```
 
 Dokploy prepends `docker` to the custom command. For a Compose version without remote Git file support, download this exact file into a persistent location on the server and use its file path in the second `-f` argument. Do not replace their existing project name, main database configuration or data volumes.
 
 The public release gem and GHCR image need no registry credentials. To update later, select a tested compatible pair of OpenProject/plugin versions and the matching gem checksum, then rebuild. The Dockerfile recipe is pinned independently to `build-v1`.
+
+## SMTP
+
+Configure outbound SMTP in OpenProject Administration → Emails and notifications (or retain the existing working setting). The delivery worker loads the same OpenProject mailer settings when it starts. If SMTP settings change, restart the procurement-delivery service. `PROCUREMENT_MAILBOX` is the destination for approved requests, not the SMTP login.

@@ -134,7 +134,7 @@ services:
     environment: *procurement-env
     restart: unless-stopped
     entrypoint: [bundle, exec, rails, runner]
-    command: ['require "open_project/mahabir_procurement/delivery_worker"; OpenProject::MahabirProcurement::DeliveryWorker.new.run']
+    command: ['Setting.reload_mailer_settings!; require "open_project/mahabir_procurement/delivery_worker"; OpenProject::MahabirProcurement::DeliveryWorker.new.run']
     depends_on: !override
       web:
         condition: service_healthy

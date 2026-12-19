@@ -1,0 +1,147 @@
+# Apply after the existing MSI/OpenProject Compose file; use its existing project name.
+x-procurement-image: &procurement-image
+  image: local/openproject-procurement:${OPENPROJECT_VERSION:-18.0.2}-plugin${PROCUREMENT_PLUGIN_VERSION:-0.0.1}
+
+x-procurement-env: &procurement-env
+  MAHABIR_PROCUREMENT_CONTEXT_KEY: ${PROCUREMENT_CONTEXT_KEY:?Set PROCUREMENT_CONTEXT_KEY}
+  MAHABIR_OPENPROJECT_INSTANCE: ${PROCUREMENT_INSTANCE:-msi-openproject}
+  MAHABIR_PROCUREMENT_INTERNAL_ORIGIN: http://procurement:8090
+  MAHABIR_PROCUREMENT_MAILBOX: ${PROCUREMENT_MAILBOX:?Set PROCUREMENT_MAILBOX}
+
+x-api-image: &api-image
+  image: ghcr.io/aanmolshresthaa/openproject-mahabir-procurement-api:${PROCUREMENT_PLUGIN_VERSION:-0.0.1}
+
+networks:
+  procurement-storage:
+    internal: true
+
+volumes:
+  procurement-db:
+  procurement-files:
+
+configs:
+  procurement-bootstrap:
+    content: |
+      \getenv app_password PROC_APP_PASSWORD
+      \getenv migrator_password PROC_MIGRATOR_PASSWORD
+      CREATE ROLE procurement_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD :'app_password';
+      CREATE ROLE procurement_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD :'migrator_password';
+      REVOKE ALL ON DATABASE procurement_dev FROM PUBLIC;
+      GRANT CONNECT ON DATABASE procurement_dev TO procurement_app, procurement_migrator;
+      REVOKE ALL ON SCHEMA public FROM PUBLIC;
+      GRANT USAGE ON SCHEMA public TO procurement_app;
+      GRANT USAGE, CREATE ON SCHEMA public TO procurement_migrator;
+
+services:
+  seeder:
+    <<: *procurement-image
+    environment: *procurement-env
+
+  web:
+    <<: *procurement-image
+    environment: *procurement-env
+    build: !override
+      context: 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#build-v1:deployment/openproject'
+      dockerfile: Dockerfile
+      args:
+        OPENPROJECT_VERSION: ${OPENPROJECT_VERSION:-18.0.2}
+        PROCUREMENT_PLUGIN_VERSION: ${PROCUREMENT_PLUGIN_VERSION:-0.0.1}
+        PROCUREMENT_PLUGIN_SHA256: ${PROCUREMENT_PLUGIN_SHA256:?Set the published gem checksum}
+    depends_on:
+      seeder:
+        condition: service_completed_successfully
+      procurement:
+        condition: service_healthy
+    healthcheck:
+      start_period: 90s
+      retries: 30
+
+  worker:
+    <<: *procurement-image
+    environment: *procurement-env
+    depends_on:
+      seeder:
+        condition: service_completed_successfully
+
+  cron:
+    <<: *procurement-image
+    environment: *procurement-env
+    depends_on:
+      seeder:
+        condition: service_completed_successfully
+
+  hocuspocus:
+    image: openproject/hocuspocus:${HOCUSPOCUS_VERSION:-18.0.2}
+
+  procurement-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: procurement
+      POSTGRES_DB: procurement_dev
+      POSTGRES_PASSWORD: ${PROC_DB_PASSWORD:?Set PROC_DB_PASSWORD}
+      PROC_APP_PASSWORD: ${PROC_APP_PASSWORD:?Set PROC_APP_PASSWORD}
+      PROC_MIGRATOR_PASSWORD: ${PROC_MIGRATOR_PASSWORD:?Set PROC_MIGRATOR_PASSWORD}
+    volumes:
+      - procurement-db:/var/lib/postgresql/data
+    configs:
+      - source: procurement-bootstrap
+        target: /docker-entrypoint-initdb.d/001-roles.sql
+        mode: 0444
+    networks: [procurement-storage]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U procurement -d procurement_dev']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  procurement-migrate:
+    <<: *api-image
+    restart: 'no'
+    environment:
+      DATABASE_URL: postgresql://procurement_migrator:${PROC_MIGRATOR_PASSWORD:?Set PROC_MIGRATOR_PASSWORD}@procurement-db/procurement_dev
+    command: [alembic, upgrade, head]
+    depends_on:
+      procurement-db:
+        condition: service_healthy
+    networks: [procurement-storage]
+
+  procurement:
+    <<: *api-image
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://procurement_app:${PROC_APP_PASSWORD:?Set PROC_APP_PASSWORD}@procurement-db/procurement_dev
+      MAHABIR_ATTACHMENT_ROOT: /var/lib/mahabir-attachments
+      MAHABIR_OPENPROJECT_INSTANCE: ${PROCUREMENT_INSTANCE:-msi-openproject}
+      MAHABIR_PROCUREMENT_CONTEXT_KEY: ${PROCUREMENT_CONTEXT_KEY:?Set PROCUREMENT_CONTEXT_KEY}
+    volumes:
+      - procurement-files:/var/lib/mahabir-attachments
+    networks: [backend, procurement-storage]
+    depends_on:
+      procurement-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8090/ready', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 20
+
+  procurement-delivery:
+    extends:
+      file: ${PROCUREMENT_BASE_COMPOSE_FILE:-compose.yaml}
+      service: worker
+    <<: *procurement-image
+    environment: *procurement-env
+    restart: unless-stopped
+    entrypoint: [bundle, exec, rails, runner]
+    command: ['require "open_project/mahabir_procurement/delivery_worker"; OpenProject::MahabirProcurement::DeliveryWorker.new.run']
+    depends_on: !override
+      web:
+        condition: service_healthy
+      procurement:
+        condition: service_healthy
+    ports: !reset []
+    labels: !reset []
+    build: !reset null
+    container_name: !reset null
+    healthcheck: !reset null

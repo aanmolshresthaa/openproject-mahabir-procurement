@@ -128,7 +128,7 @@ services:
 
   procurement-delivery:
     extends:
-      file: ${PROCUREMENT_BASE_COMPOSE_FILE:-compose.yaml}
+      file: ${PROCUREMENT_BASE_COMPOSE_FILE:?Set the absolute path to the existing Compose file}
       service: worker
     <<: *procurement-image
     environment: *procurement-env

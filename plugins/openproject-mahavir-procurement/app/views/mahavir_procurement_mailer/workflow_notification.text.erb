@@ -13,10 +13,10 @@ Final approver: <%= @snapshot[:approver_name] %>
 
 Items:
 <% @snapshot[:items].each do |item| -%>
-- <%= item[:description] %>: <%= number_with_precision(item[:quantity], precision: 3, strip_insignificant_zeros: true) %> <%= item[:unit] %> × NPR <%= number_with_precision(item[:estimated_rate], precision: 2, delimiter: ",") %>
+- <%= item[:description] %>: <%= number_with_precision(item[:quantity], precision: 3, strip_insignificant_zeros: true) %> <%= item[:unit] %> × NPR <%= npr_amount(item[:estimated_rate]) %>
 <% end -%>
 
-Estimated total: NPR <%= number_with_precision(@snapshot[:total], precision: 2, delimiter: ",") %>
+Estimated total: NPR <%= npr_amount(@snapshot[:total]) %>
 
 Open request: <%= @request_url %>
 

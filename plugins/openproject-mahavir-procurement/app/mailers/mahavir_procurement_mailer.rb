@@ -1,7 +1,25 @@
 # frozen_string_literal: true
 
+require "bigdecimal"
+
 class MahavirProcurementMailer < ActionMailer::Base
   default from: -> { Setting.mail_from }
+  helper_method :npr_amount
+
+  # Formats with Indian/Nepali (lakh/crore) grouping: 18420000.5 -> "1,84,20,000.50".
+  def self.npr_amount(value)
+    number = BigDecimal(value.to_s.presence || "0").round(2)
+    integer, fraction = format("%.2f", number.abs).split(".")
+    if integer.length > 3
+      head = integer[0...-3].reverse.scan(/\d{1,2}/).join(",").reverse
+      integer = "#{head},#{integer[-3..]}"
+    end
+    "#{'-' if number.negative?}#{integer}.#{fraction}"
+  end
+
+  def npr_amount(value)
+    self.class.npr_amount(value)
+  end
 
   def workflow_notification(recipient:, snapshot:, action:, request_url:)
     @snapshot = snapshot.with_indifferent_access

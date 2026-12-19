@@ -21,7 +21,9 @@
     }[char]));
   }
 
-  const moneyFormat = new Intl.NumberFormat(undefined, {
+  // Indian/Nepali digit grouping (lakh/crore): 1,84,200.00
+  const NUMBER_LOCALE = 'en-IN';
+  const moneyFormat = new Intl.NumberFormat(NUMBER_LOCALE, {
     style: 'currency', currency: 'NPR', maximumFractionDigits: 2,
   });
   function money(value) {
@@ -30,7 +32,7 @@
   }
 
   // Bare figure for table columns whose header already says NPR.
-  const amountFormat = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const amountFormat = new Intl.NumberFormat(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function amount(value) {
     const number = Number(value);
     return amountFormat.format(Number.isFinite(number) ? number : 0);

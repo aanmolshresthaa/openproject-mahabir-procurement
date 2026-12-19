@@ -1,0 +1,46 @@
+<section aria-label="Request attachments">
+  <h4>Attachments</h4>
+  @if (loading()) {
+    <p role="status">Loading attachments…</p>
+  } @else if (loadError()) {
+    <p role="alert">Attachments could not be loaded.</p>
+    <button class="button" type="button" (click)="load()">Try again</button>
+  } @else {
+    @if (files().length === 0) {
+      <p>No attachments.</p>
+    } @else {
+      <ul>
+        @for (file of files(); track file.id) {
+          <li>
+            <a [href]="downloadUrl(file)" download data-turbo="false">{{ file.filename }}</a>
+            @if (revision === 'draft') {
+              <button class="button" type="button" [disabled]="busy() || disabled"
+                      [attr.aria-label]="'Remove ' + file.filename" (click)="remove(file)">Remove</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (revision === 'draft') {
+      <label>
+        Choose a file (up to 100 MB)
+        <input #picker type="file" [disabled]="busy() || disabled"
+               (change)="select(picker.files?.item(0) ?? null); picker.value = ''">
+      </label>
+      @if (selected(); as file) {
+        <span>{{ file.name }}</span>
+        <button class="button" type="button" [disabled]="busy() || disabled" (click)="select(null)">Clear selection</button>
+      }
+      <button class="button" type="button" [disabled]="!selected() || busy() || disabled" (click)="upload()">
+        Upload file
+      </button>
+      @if (uploading()) {
+        <p role="status">{{ uploadProgress() === 100 ? 'Saving the file…' : 'Uploading file…' }}</p>
+        <progress max="100" [attr.value]="uploadProgress()" aria-label="Attachment upload progress"></progress>
+      }
+    }
+  }
+  @if (error(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+</section>

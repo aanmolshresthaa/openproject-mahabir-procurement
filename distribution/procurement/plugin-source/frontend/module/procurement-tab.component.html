@@ -1,0 +1,58 @@
+<section class="procurement-requests" aria-label="Procurement requests">
+  @if (activeDraft; as form) {
+    @if (workPackage.id; as workPackageId) {
+      <mahabir-procurement-draft-form
+        [workPackageId]="workPackageId"
+        [requestId]="form.requestId"
+        (submitted)="onDraftSubmitted($event)"
+        (cancelled)="activeDraft = null"
+      />
+    }
+  } @else if (activeReview !== null) {
+    <mahabir-procurement-review [requestId]="activeReview" (closed)="activeReview = null" (editDraft)="openDraft($event)" />
+  } @else {
+    <h3>Procurement requests</h3>
+    @if (submittedRevision !== null) {
+      <p role="status">Submitted for review. Revision {{ submittedRevision }}.</p>
+    }
+
+    @if (view$ | async; as view) {
+      @if (view.state === 'loading') {
+        <p role="status">Loading procurement requests…</p>
+      } @else if (view.state === 'error') {
+        <p role="alert">Procurement requests couldn’t be loaded.</p>
+        <button class="button" type="button" (click)="loadPage(view.beforeId)">Try again</button>
+      } @else {
+        <button class="button" type="button" (click)="openDraft(null)">New request</button>
+        @let currentUser = currentUser$ | async;
+        @if (view.page.requests.length === 0) {
+          <p role="status">No procurement requests to show.</p>
+        } @else {
+          <ul class="procurement-requests--list">
+            @for (request of view.page.requests; track request.id) {
+              <li mahabirProcurementRequestRow [request]="request">
+                @if (request.status !== 'draft') {
+                  <button class="button" type="button" (click)="openReview(request.id)">View request</button>
+                }
+                @if (canEdit(request, currentUser?.id ?? null)) {
+                  <button class="button" type="button" (click)="openDraft(request.id)">Edit draft</button>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @if (view.beforeId !== null || view.page.next_before_id !== null) {
+          <nav class="procurement-requests--pages" aria-label="Procurement request pages">
+            @if (view.beforeId !== null) {
+              <button class="button" type="button" (click)="loadPage(null)">Back to newest</button>
+            }
+            @if (view.page.next_before_id !== null) {
+              <button class="button" type="button" (click)="loadPage(view.page.next_before_id)">Older requests</button>
+            }
+          </nav>
+        }
+      }
+    }
+  }
+</section>

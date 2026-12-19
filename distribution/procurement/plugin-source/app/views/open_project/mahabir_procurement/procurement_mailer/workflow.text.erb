@@ -1,0 +1,22 @@
+<%= @instruction %>
+
+<%= @snapshot["title"].presence || "Untitled procurement request" %>
+Submitted revision <%= @revision %>
+<% if @reason.present? %>
+
+Reason
+<%= @reason %>
+<% end %>
+
+Items
+<% @snapshot.fetch("items").each do |item| %>
+- <%= item.fetch("description") %> · <%= item.fetch("quantity") %> <%= item.fetch("unit") %><% if item["estimated_unit_rate"] %> · estimated unit rate <%= item["estimated_unit_rate"] %><% end %>
+<% if item["note"].present? %>  <%= item["note"] %>
+<% end %>
+<% end %>
+<% if @snapshot["estimated_total"] %>
+Estimated total <%= @snapshot["estimated_total"] %>
+<% end %>
+
+Open the request in OpenProject
+<%= @request_url %>

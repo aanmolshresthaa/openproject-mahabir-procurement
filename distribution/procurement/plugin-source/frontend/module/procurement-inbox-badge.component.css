@@ -1,0 +1,9 @@
+.procurement-inbox-badge {
+  background: var(--bgColor-accent-muted, #ddf4ff);
+  border-radius: 1em;
+  color: var(--fgColor-accent, #0969da);
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-inline-start: 0.35rem;
+  padding: 0.125em 0.5em;
+}

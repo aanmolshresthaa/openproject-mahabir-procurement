@@ -1,0 +1,46 @@
+.procurement-timeline {
+  margin-top: 1.5rem;
+}
+
+.procurement-timeline--events {
+  border-inline-start: 2px solid var(--borderColor-default, currentColor);
+  list-style: none;
+  margin: 0 0 1rem 0.5rem;
+  padding: 0;
+}
+
+.procurement-timeline--events li {
+  border-bottom: 1px solid var(--borderColor-default, currentColor);
+  margin-inline-start: 0.75rem;
+  overflow-wrap: anywhere;
+  padding: 0.75rem 0;
+}
+
+.procurement-timeline--heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.procurement-timeline--heading time,
+.procurement-timeline--meta {
+  color: var(--fgColor-muted, inherit);
+}
+
+.procurement-timeline--meta,
+.procurement-timeline--message,
+.procurement-timeline--summary {
+  margin: 0.25rem 0 0;
+}
+
+.procurement-timeline--message {
+  white-space: pre-wrap;
+}
+
+.procurement-timeline--comment {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  max-width: 42rem;
+}

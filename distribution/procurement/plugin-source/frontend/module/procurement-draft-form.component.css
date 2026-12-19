@@ -1,0 +1,73 @@
+.draft-form--fields {
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.draft-form--return {
+  border-inline-start: 0.25rem solid var(--borderColor-attention-emphasis, currentColor);
+  margin-block: 1rem;
+  padding-inline-start: 0.75rem;
+}
+
+.draft-form--return p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.draft-form--items {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+.draft-form--assignments {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+}
+
+.draft-form--item {
+  border: 1px solid var(--borderColor-default, currentColor);
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0.75rem;
+}
+
+.draft-form--item-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  margin-block-end: 0.75rem;
+}
+
+.draft-form--wide {
+  grid-column: 1 / -1;
+}
+
+.draft-form--field {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.draft-form--field input,
+.draft-form--field textarea {
+  inline-size: 100%;
+}
+
+.draft-form--actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+}
+
+.draft-form--error {
+  color: var(--fgColor-danger, currentColor);
+}
+
+.draft-form--muted {
+  color: var(--fgColor-muted, currentColor);
+}

@@ -1,0 +1,6 @@
+alembic==1.20.1
+fastapi==0.116.1
+psycopg[binary]==3.2.9
+PyJWT==2.15.1
+SQLAlchemy==2.0.56
+uvicorn==0.35.0

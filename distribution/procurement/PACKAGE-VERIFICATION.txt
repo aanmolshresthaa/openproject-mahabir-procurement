@@ -1,0 +1,6 @@
+Gem integrity verified with RubyGems.
+All 46 unpacked files match the staged plugin source.
+OpenProject requirement: exactly 18.0.2.
+Frontend nullable-ID compatibility guard is included.
+No .env, account credentials, client SQL or data archives included.
+Packaging used local RubyGems; the exact gem-based Docker build was not rerun.

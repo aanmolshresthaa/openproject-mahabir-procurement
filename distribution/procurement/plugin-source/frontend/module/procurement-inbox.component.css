@@ -1,0 +1,16 @@
+.procurement-inbox--controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.procurement-inbox--controls [aria-pressed="true"] {
+  font-weight: 700;
+}
+
+.procurement-inbox--list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

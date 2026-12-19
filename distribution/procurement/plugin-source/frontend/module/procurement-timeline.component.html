@@ -1,0 +1,59 @@
+<section class="procurement-timeline" aria-label="Request activity">
+  <h4>Activity</h4>
+  @if (loading()) {
+    <p role="status">Loading activity…</p>
+  }
+  @if (error(); as message) {
+    <p role="alert">{{ message }}</p>
+    <button class="button" type="button" [disabled]="loading()" (click)="load()">Try again</button>
+  }
+  @if (!loading() && !error() && events().length === 0) {
+    <p role="status">No activity to show.</p>
+  }
+  <ol class="procurement-timeline--events">
+    @for (event of events(); track event.id) {
+      <li>
+        <div class="procurement-timeline--heading">
+          <strong>{{ event.label }}</strong>
+          <time [attr.datetime]="event.created_at">{{ event.created_at | date:'medium' }}</time>
+        </div>
+        <p class="procurement-timeline--meta">{{ event.actor_name }}
+          @if (event.revision_number !== null) { · Revision {{ event.revision_number }} }
+          @if (event.stage && event.outcome) { · {{ event.stage.replaceAll('_', ' ') }}: {{ event.outcome.replaceAll('_', ' ') }} }
+        </p>
+        @if (event.message) {
+          <p class="procurement-timeline--message">{{ event.message }}</p>
+        }
+        @if (event.change_summary; as summary) {
+          <p class="procurement-timeline--summary">{{ changeSummary(summary) }}</p>
+        }
+        @if (showRevisionLinks && event.revision_number !== null && (event.event_type === 'submitted' || event.event_type === 'resubmitted')) {
+          <button class="button" type="button" [attr.data-procurement-revision]="event.revision_number"
+                  (click)="revisionSelected.emit(event.revision_number)">View revision {{ event.revision_number }}</button>
+        }
+      </li>
+    }
+  </ol>
+  @if (nextBeforeId() !== null) {
+    <button class="button" type="button" [disabled]="loadingOlder()" (click)="load(nextBeforeId())">
+      {{ loadingOlder() ? 'Loading…' : 'Older activity' }}
+    </button>
+  }
+  @if (canComment()) {
+    <form class="procurement-timeline--comment" (submit)="$event.preventDefault(); postComment()">
+      <label for="procurement-timeline-comment">Add a comment</label>
+      <textarea id="procurement-timeline-comment" rows="3" maxlength="2000" required
+                [value]="message()" [disabled]="posting()"
+                (input)="message.set($any($event.target).value)"></textarea>
+      @if (commentError(); as message) { <p role="alert">{{ message }}</p> }
+      <button class="button -primary" type="submit" [disabled]="posting() || !message().trim() || message().trim().length > 2000">
+        {{ posting() ? 'Posting…' : 'Post comment' }}
+      </button>
+    </form>
+  } @else if (commentError(); as message) {
+    <p role="alert">{{ message }}</p>
+    @if (commentAccessLost()) {
+      <button class="button" type="button" [disabled]="loading()" (click)="load()">Reload timeline</button>
+    }
+  }
+</section>

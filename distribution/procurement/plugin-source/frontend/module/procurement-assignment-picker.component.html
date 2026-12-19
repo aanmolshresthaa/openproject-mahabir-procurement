@@ -1,0 +1,60 @@
+<div class="assignment-picker" (focusout)="focusOut($event)">
+  <label class="assignment-picker--label" [for]="inputId()">{{ label() }}</label>
+
+  @if (selected().length) {
+    <ul class="assignment-picker--selected" [attr.aria-label]="'Selected ' + label()">
+      @for (assignment of selected(); track assignment.user_id) {
+        <li class="assignment-picker--chip" [class.assignment-picker--invalid]="assignment.eligible === false">
+          <span>
+            {{ assignment.name || 'User #' + assignment.user_id }}
+            @if (assignment.eligible === false) {
+              <span>(no longer eligible)</span>
+            }
+          </span>
+          <button type="button" class="button assignment-picker--remove" [disabled]="disabled()"
+                  [attr.aria-label]="'Remove ' + (assignment.name || 'user #' + assignment.user_id) + ' from ' + label()"
+                  (click)="remove(assignment.user_id)">×</button>
+        </li>
+      }
+    </ul>
+  }
+
+  <input #searchInput type="text" role="combobox" autocomplete="off" maxlength="100"
+         placeholder="Search by name" aria-autocomplete="list"
+         [id]="inputId()" [value]="query()" [disabled]="disabled() || limitReached()"
+         [attr.aria-expanded]="expanded()"
+         [attr.aria-controls]="expanded() ? resultsId() : null"
+         [attr.aria-activedescendant]="activeOptionId()"
+         [attr.aria-invalid]="error() ? 'true' : null"
+         [attr.aria-describedby]="error() ? inputId() + '-error' : null"
+         (focus)="open()" (click)="open()" (input)="changeQuery(searchInput.value)" (keydown)="handleKey($event)">
+
+  @if (error(); as message) {
+    <p class="assignment-picker--invalid" [id]="inputId() + '-error'">{{ message }}</p>
+  }
+
+  @if (expanded()) {
+    <div class="assignment-picker--popup">
+      <ul class="assignment-picker--options" role="listbox" [id]="resultsId()" [attr.aria-label]="label() + ' suggestions'">
+        @for (candidate of options(); track candidate.id; let index = $index) {
+          <li role="option" [id]="optionId(candidate)" [attr.aria-selected]="activeIndex() === index"
+              (mousedown)="$event.preventDefault()" (click)="select(candidate)">{{ candidate.name }}</li>
+        }
+      </ul>
+
+      @if (loading()) {
+        <p role="status">Finding people…</p>
+      } @else if (failed()) {
+        <p role="status">People could not be loaded. Check your access or try again.</p>
+        <button type="button" class="button" (click)="retry(); searchInput.focus()">Try search again</button>
+      } @else {
+        @if (!options().length) {
+          <p role="status">No eligible matches on this page.</p>
+        }
+        @if (nextAfterId() !== null) {
+          <button type="button" class="button" (click)="loadMore(); searchInput.focus()">More people</button>
+        }
+      }
+    </div>
+  }
+</div>

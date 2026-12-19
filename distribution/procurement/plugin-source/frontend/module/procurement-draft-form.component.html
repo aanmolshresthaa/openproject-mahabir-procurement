@@ -1,0 +1,155 @@
+<section class="draft-form" aria-label="Procurement draft">
+  <h3>{{ editingId() === null ? 'New procurement request' : 'Edit procurement draft' }}</h3>
+
+  @if (loading()) {
+    <p role="status">Loading the saved draft…</p>
+  }
+  @if (error(); as message) {
+    <p class="draft-form--error" role="alert">{{ message }}</p>
+  }
+
+  @if (loaded()) {
+    @if (returnedForChanges()) {
+      <section class="draft-form--return" aria-label="Changes requested">
+        @if (changeRequest(); as change) {
+          <h4>Changes requested by {{ change.actor_name }}</h4>
+          <p>{{ change.reason }}</p>
+        } @else {
+          <h4>Changes requested</h4>
+          <p>See Activity for the return reason.</p>
+        }
+      </section>
+    }
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <fieldset class="draft-form--fields" [disabled]="busy()">
+        <label class="draft-form--field">
+          <span>Request title <span class="draft-form--muted">(optional)</span></span>
+          <input type="text" formControlName="title" maxlength="200">
+          @if (fieldError(form.controls.title, 'Use up to 200 characters.'); as message) {
+            <span class="draft-form--error">{{ message }}</span>
+          }
+        </label>
+
+        <section class="draft-form--assignments" aria-label="Draft assignments">
+          <p class="draft-form--muted">Reviewers and final approvers can be added now or before submission.</p>
+          <mahabir-procurement-assignment-picker label="Reviewers" stage="reviewer"
+            [workPackageId]="workPackageId" [selected]="reviewers()" [disabled]="busy()"
+            [limitReached]="assignments().length >= maxAssignments" [error]="assignmentErrors().reviewer ?? null"
+            (selectionChanged)="setAssignments('reviewer', $event)">
+          </mahabir-procurement-assignment-picker>
+          <mahabir-procurement-assignment-picker label="Final approvers" stage="final_approver"
+            [workPackageId]="workPackageId" [selected]="finalApprovers()" [disabled]="busy()"
+            [limitReached]="assignments().length >= maxAssignments" [error]="assignmentErrors().final_approver ?? null"
+            (selectionChanged)="setAssignments('final_approver', $event)">
+          </mahabir-procurement-assignment-picker>
+          @if (assignments().length >= maxAssignments) {
+            <p role="status">This draft has reached the limit of {{ maxAssignments }} assignments.</p>
+          }
+        </section>
+
+        <div class="draft-form--items" formArrayName="items">
+          @for (item of form.controls.items.controls; track item; let index = $index) {
+            <fieldset class="draft-form--item" [formGroupName]="index">
+              <legend>Item {{ index + 1 }}</legend>
+              <div class="draft-form--item-grid">
+                <label class="draft-form--field draft-form--wide">
+                  <span>Description</span>
+                  <input type="text" formControlName="description" maxlength="500" aria-required="true">
+                  @if (fieldError(item.controls.description, 'Enter an item description.'); as message) {
+                    <span class="draft-form--error">{{ message }}</span>
+                  }
+                </label>
+                <label class="draft-form--field">
+                  <span>Quantity</span>
+                  <input type="text" inputmode="decimal" formControlName="quantity" maxlength="15" aria-required="true">
+                  @if (fieldError(item.controls.quantity, 'Enter a quantity greater than zero with up to three decimal places.'); as message) {
+                    <span class="draft-form--error">{{ message }}</span>
+                  }
+                </label>
+                <label class="draft-form--field">
+                  <span>Unit</span>
+                  <input type="text" formControlName="unit" maxlength="32" aria-required="true">
+                  @if (fieldError(item.controls.unit, 'Enter a unit, such as bag or kg.'); as message) {
+                    <span class="draft-form--error">{{ message }}</span>
+                  }
+                </label>
+                <label class="draft-form--field">
+                  <span>Estimated rate <span class="draft-form--muted">(optional)</span></span>
+                  <input type="text" inputmode="decimal" formControlName="estimated_unit_rate" maxlength="15">
+                  @if (fieldError(item.controls.estimated_unit_rate, 'Enter a rate of zero or more with up to two decimal places.'); as message) {
+                    <span class="draft-form--error">{{ message }}</span>
+                  }
+                </label>
+                <label class="draft-form--field draft-form--wide">
+                  <span>Note <span class="draft-form--muted">(optional)</span></span>
+                  <textarea rows="2" formControlName="note" maxlength="2000"></textarea>
+                  @if (fieldError(item.controls.note, 'Use up to 2,000 characters.'); as message) {
+                    <span class="draft-form--error">{{ message }}</span>
+                  }
+                </label>
+              </div>
+              <button class="button" type="button" (click)="removeItem(index)"
+                      [disabled]="form.controls.items.length === 1" [attr.aria-label]="'Remove item ' + (index + 1)">
+                Remove item
+              </button>
+            </fieldset>
+          }
+        </div>
+
+        <button class="button" type="button" (click)="addItem()" [disabled]="form.controls.items.length >= maxItems">
+          Add item
+        </button>
+      </fieldset>
+
+      @if (estimatedTotal() !== undefined) {
+        <p role="status">
+          @if (estimatedTotal() === null) {
+            A saved estimate is available once every item has a rate.
+          } @else {
+            Saved estimated total <strong>{{ estimatedTotal() }}</strong>
+          }
+        </p>
+      }
+
+      @if (editingId(); as id) {
+        <mahabir-procurement-attachments [requestId]="id" revision="draft" [version]="attachmentLockVersion"
+          [disabled]="busy() || conflict()" (busyChanged)="attachmentBusy.set($event)"
+          (selectionChanged)="pendingAttachment.set($event)" (versionChanged)="attachmentChanged($event)"
+          (conflict)="conflict.set(true)" />
+      } @else {
+        <p>Save the draft to add attachments here.</p>
+      }
+      @if (savedNotice()) {
+        <p role="status">Draft saved.</p>
+      }
+      @let submitBlock = submitBlockReason();
+      <div class="draft-form--actions">
+        <button class="button" [class.-primary]="submitBlock === null" type="button" (click)="submitForReview()"
+                [disabled]="busy() || conflict() || submitBlock !== null"
+                [attr.aria-describedby]="submitBlock ? 'mahabir-procurement-submit-help' : null">
+          {{ submitting() ? 'Submitting…' : returnedForChanges() ? 'Resubmit for review' : 'Submit for review' }}
+        </button>
+        <button class="button" [class.-primary]="submitBlock !== null" type="submit" [disabled]="busy() || conflict()">
+          {{ saving() ? 'Saving…' : 'Save draft' }}
+        </button>
+        <button class="button" type="button" (click)="closeDraft()" [disabled]="busy()">Back to requests</button>
+        @if (conflict()) {
+          <button class="button" type="button" (click)="reloadDraft()">Discard edits and reload</button>
+        }
+      </div>
+      @if (submitBlock) {
+        <p class="draft-form--muted" id="mahabir-procurement-submit-help">{{ submitBlock }}</p>
+      }
+    </form>
+  } @else {
+    <div class="draft-form--actions">
+      @if (!loading() && error()) {
+        <button class="button" type="button" (click)="load()">Try again</button>
+      }
+      <button class="button" type="button" (click)="closeDraft()">Back to requests</button>
+    </div>
+  }
+  @if (loaded() && editingId(); as id) {
+    <mahabir-procurement-timeline [requestId]="id" [refreshVersion]="timelineRefreshVersion()" [showRevisionLinks]="false" />
+  }
+</section>

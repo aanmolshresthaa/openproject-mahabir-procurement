@@ -1,0 +1,140 @@
+<section aria-label="Submitted procurement request">
+  <div [hidden]="selectedRevision() !== null">
+    <button class="button" type="button" [disabled]="saving()" (click)="closed.emit()">Back to requests</button>
+
+    @if (loading()) {
+      <p role="status">Loading submitted request…</p>
+    }
+    @if (error(); as message) {
+      <p role="alert">{{ message }}</p>
+      @if (!review() || conflict()) {
+        <button class="button" type="button" [disabled]="loading()" (click)="load()">Reload request</button>
+      }
+    }
+
+    @if (review(); as detail) {
+      <h3>{{ detail.title || 'Untitled request' }}</h3>
+      <p class="procurement-review--metadata">
+        Request #{{ detail.id }} · Revision {{ detail.revision_number }} ·
+        <span class="procurement-review--status">{{ statusLabel(detail.status) }}</span>
+      </p>
+
+      @if (detail.handoff_state; as state) {
+        <p class="procurement-review--handoff-status" [attr.data-state]="state" role="status">
+          <strong>{{ handoffLabels[state] }}</strong>
+          @if (state === 'needs_attention') { · See Activity for delivery attempts. }
+        </p>
+        @if (state !== 'sent') {
+          <button class="button" type="button" [disabled]="saving() || loading()" (click)="load()">Refresh delivery status</button>
+        }
+      }
+
+      <h4>Submitted items</h4>
+      <ul class="procurement-review--items">
+        @for (item of detail.items; track $index) {
+          <li>
+            <strong>{{ item.description }}</strong>
+            <div>
+              {{ item.quantity }} {{ item.unit }}
+              @if (item.estimated_unit_rate !== null) {
+                · Estimated rate {{ item.estimated_unit_rate }}
+              }
+            </div>
+            @if (item.note) {
+              <div class="procurement-review--note">{{ item.note }}</div>
+            }
+          </li>
+        }
+      </ul>
+      @if (detail.estimated_total !== null) {
+        <p>Estimated total: <strong>{{ detail.estimated_total }}</strong></p>
+      }
+
+      <h4>Approval progress</h4>
+      <ul class="procurement-review--progress">
+        @for (stage of progress(); track stage.id) {
+          <li>{{ stage.label }}: {{ stage.approved }} of {{ stage.total }} approved</li>
+        }
+      </ul>
+
+      @for (decision of explanations(); track decision.stage + ':' + decision.user_id) {
+        <p class="procurement-review--note">
+          <strong>{{ decision.outcome === 'rejected' ? 'Rejection reason' : decision.outcome === 'changes_requested' ? 'Changes requested' : 'Decision note' }}:</strong>
+          {{ decision.reason }}
+        </p>
+      }
+
+      @if (saved()) {
+        <p role="status">Decision recorded.</p>
+      }
+
+      @if (detail.status === 'changes_requested') {
+        @let currentUser = currentUser$ | async;
+        <p role="status">Waiting for the requester to make changes and resubmit. This is the last submitted revision.</p>
+        <div class="procurement-review--actions">
+          @if (currentUser?.id === detail.requester_user_id.toString()) {
+            <button class="button -primary" type="button" [disabled]="loading()" (click)="editDraft.emit(detail.id)">Edit draft</button>
+          }
+          <button class="button" type="button" [disabled]="loading()" (click)="load()">Refresh request</button>
+        </div>
+      }
+
+      @if (detail.allowed_actions.length) {
+        @if (detail.stage === 'final_approver' && detail.allowed_actions.includes('approved')) {
+          <p>Once all final approvers approve, the request is queued for email to the configured procurement mailbox.</p>
+        }
+        <div class="procurement-review--actions" aria-label="Decision actions">
+          @if (detail.allowed_actions.includes('approved')) {
+            <button class="button -primary" type="button" [disabled]="saving() || loading() || conflict()" (click)="decide('approved')">
+              {{ detail.stage === 'reviewer' ? 'Approve review' : 'Approve request' }}
+            </button>
+          }
+          @if (detail.allowed_actions.includes('changes_requested')) {
+            <button class="button" type="button" [disabled]="saving() || loading() || conflict()" (click)="prompt('changes_requested')">
+              Request changes
+            </button>
+          }
+          @if (detail.allowed_actions.includes('rejected')) {
+            <button class="button" type="button" [disabled]="saving() || loading() || conflict()" (click)="prompt('rejected')">
+              Reject
+            </button>
+          }
+        </div>
+
+        @if (pending(); as outcome) {
+          @if (detail.allowed_actions.includes(outcome)) {
+            <label class="procurement-review--reason">
+              Reason
+              <textarea #reasonInput rows="3" maxlength="2000" required [value]="reason()"
+                        [disabled]="saving()" (input)="reason.set(reasonInput.value)"></textarea>
+            </label>
+            <div class="procurement-review--actions">
+              <button class="button -primary" type="button" [disabled]="saving() || loading() || conflict() || !reason().trim()" (click)="decide(outcome)">
+                {{ outcome === 'rejected' ? 'Confirm rejection' : 'Send back for changes' }}
+              </button>
+              <button class="button" type="button" [disabled]="saving()" (click)="pending.set(null)">Cancel decision</button>
+            </div>
+          }
+        }
+      }
+
+      @if (detail.can_handoff) {
+        <div class="procurement-review--actions">
+          <button class="button -primary" type="button" [disabled]="saving() || loading() || conflict()" (click)="handoff()">
+            {{ saving() ? 'Sending…' : 'Send to procurement' }}
+          </button>
+        </div>
+      }
+
+      <mahabir-procurement-attachments [requestId]="detail.id" [revision]="detail.revision_number" />
+      <mahabir-procurement-timeline [requestId]="detail.id"
+                                    [refreshVersion]="timelineRefreshVersion()"
+                                    (revisionSelected)="selectRevision($event)" />
+    }
+  </div>
+
+  @if (selectedRevision(); as revisionNumber) {
+    <mahabir-procurement-revision [requestId]="requestId" [revisionNumber]="revisionNumber"
+                                  (closed)="closeRevision()" />
+  }
+</section>

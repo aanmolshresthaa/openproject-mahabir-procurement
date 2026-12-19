@@ -1,0 +1,50 @@
+.procurement-review--metadata {
+  color: var(--fgColor-muted, inherit);
+}
+
+.procurement-review--status {
+  text-transform: capitalize;
+}
+
+.procurement-review--handoff-status {
+  border-inline-start: 0.25rem solid var(--borderColor-default, currentColor);
+  padding-inline-start: 0.75rem;
+}
+
+.procurement-review--handoff-status[data-state="needs_attention"] {
+  border-inline-start-color: var(--borderColor-attention-emphasis, currentColor);
+}
+
+.procurement-review--items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.procurement-review--items li {
+  border-bottom: 1px solid var(--borderColor-default, currentColor);
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0;
+}
+
+.procurement-review--progress {
+  padding-inline-start: 1.25rem;
+}
+
+.procurement-review--note {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.procurement-review--reason {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+}
+
+.procurement-review--actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

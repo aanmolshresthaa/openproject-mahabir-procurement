@@ -1,0 +1,49 @@
+<section aria-label="Procurement inbox">
+  @if (state$ | async; as state) {
+    <div class="procurement-inbox--controls" role="group" aria-label="Procurement inbox sections">
+      <button class="button" type="button" [attr.aria-pressed]="bucket === 'action'" (click)="selectBucket('action')">
+        Action required @if (state.state === 'ready') { ({{ state.page.action_count }}) }
+      </button>
+      <button class="button" type="button" [attr.aria-pressed]="bucket === 'waiting'" (click)="selectBucket('waiting')">
+        Waiting @if (state.state === 'ready') { ({{ state.page.waiting_count }}) }
+      </button>
+    </div>
+
+    @if (state.state === 'loading') {
+      <p role="status">Loading your procurement inbox…</p>
+    } @else if (state.state === 'error') {
+      <p role="alert">Your procurement inbox couldn’t be loaded.</p>
+      <button class="button" type="button" (click)="loadPage(beforeId)">Try again</button>
+    } @else if (state.state === 'ready') {
+      @if (state.page.requests.length === 0) {
+        <p role="status">
+          {{ bucket === 'action' ? 'No procurement requests need your action.' : 'No procurement requests are waiting.' }}
+        </p>
+      } @else {
+        <ul class="procurement-inbox--list">
+          @for (request of state.page.requests; track request.id) {
+            <li mahabirProcurementRequestRow [request]="request">
+              <div procurementRequestContext>
+                Work package #{{ request.work_package_id }} · {{ request.work_package_subject }}
+              </div>
+              <a class="button" [href]="request.work_package_url" data-turbo="false">
+                {{ request.action ? actionLabels[request.action] : 'View request' }}
+              </a>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (beforeId !== null || state.page.next_before_id !== null) {
+        <nav class="procurement-inbox--controls" aria-label="Procurement inbox pages">
+          @if (beforeId !== null) {
+            <button class="button" type="button" (click)="loadPage(null)">Back to newest</button>
+          }
+          @if (state.page.next_before_id !== null) {
+            <button class="button" type="button" (click)="loadPage(state.page.next_before_id)">Older requests</button>
+          }
+        </nav>
+      }
+    }
+  }
+</section>

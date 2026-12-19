@@ -1,0 +1,59 @@
+# Merge the image anchor, secret and web.build block into the existing Compose file.
+x-op-image: &image
+  image: local/openproject-procurement:${OPENPROJECT_VERSION:-18.0.2}-plugin${PROCUREMENT_PLUGIN_VERSION:-0.0.1}
+
+secrets:
+  github_token:
+    environment: GITHUB_TOKEN
+
+services:
+  web:
+    <<: *image
+    build:
+      context: .
+      secrets:
+        - github_token
+      dockerfile_inline: |
+        # syntax=docker/dockerfile:1
+        FROM openproject/openproject:${OPENPROJECT_VERSION:-18.0.2} AS plugin
+
+        RUN --mount=type=secret,id=github_token,required=true,uid=1000,gid=1000 \
+          curl -fsSL -H "Authorization: Bearer $(cat /run/secrets/github_token)" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/aanmolshresthaa/openproject-mahabir-procurement/releases/tags/v${PROCUREMENT_PLUGIN_VERSION:-0.0.1} \
+            -o /tmp/procurement-release.json \
+          && ruby -rjson -e 'puts JSON.parse(File.read(ARGV[0])).fetch("assets").find { |a| a.fetch("name") == ARGV[1] }.fetch("url")' \
+            /tmp/procurement-release.json openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1}.gem > /tmp/procurement-asset-url \
+          && curl -fsSL -H "Authorization: Bearer $(cat /run/secrets/github_token)" \
+            -H "Accept: application/octet-stream" "$(cat /tmp/procurement-asset-url)" \
+            -o /tmp/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1}.gem \
+          && echo '${PROCUREMENT_PLUGIN_SHA256:?Set the published gem checksum}  /tmp/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1}.gem' | sha256sum -c - \
+          && rm /tmp/procurement-release.json /tmp/procurement-asset-url
+
+        RUN mkdir -p /app/vendor/plugins \
+          && gem unpack /tmp/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1}.gem --target /app/vendor/plugins \
+          && gem unpack /tmp/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1}.gem --spec --target /app/vendor/plugins \
+          && mv /app/vendor/plugins/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1} /app/vendor/plugins/openproject-mahabir-procurement \
+          && mv /app/vendor/plugins/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1}.gemspec /app/vendor/plugins/openproject-mahabir-procurement/openproject-mahabir-procurement.gemspec \
+          && printf '%s\n' 'group :opf_plugins do' \
+            '  gem "openproject-mahabir-procurement", "= ${PROCUREMENT_PLUGIN_VERSION:-0.0.1}", path: "/app/vendor/plugins/openproject-mahabir-procurement", require: "open_project/mahabir_procurement"' \
+            'end' > /app/Gemfile.plugins
+
+        RUN bundle config unset deployment \
+          && bundle install \
+          && bundle config set deployment true
+
+        RUN rm -f config/frontend_assets.manifest.json db/schema_cache.yml \
+          && ./docker/prod/setup/precompile-assets.sh \
+          && grep -F "openproject-mahabir-procurement/main" frontend/src/app/features/plugins/linked-plugins.module.ts \
+          && test -s config/frontend_assets.manifest.json
+
+        FROM openproject/openproject:${OPENPROJECT_VERSION:-18.0.2}-slim
+
+        COPY --from=plugin /usr/bin/git /usr/bin/git
+        COPY --chown=$$APP_USER:$$APP_USER --from=plugin /app/vendor/bundle /app/vendor/bundle
+        COPY --chown=$$APP_USER:$$APP_USER --from=plugin /usr/local/bundle /usr/local/bundle
+        COPY --chown=$$APP_USER:$$APP_USER --from=plugin /app/public/assets /app/public/assets
+        COPY --chown=$$APP_USER:$$APP_USER --from=plugin /app/config/frontend_assets.manifest.json /app/config/frontend_assets.manifest.json
+        COPY --chown=$$APP_USER:$$APP_USER --from=plugin /app/Gemfile.* /app/
+        COPY --chown=$$APP_USER:$$APP_USER --from=plugin /app/vendor/plugins /app/vendor/plugins

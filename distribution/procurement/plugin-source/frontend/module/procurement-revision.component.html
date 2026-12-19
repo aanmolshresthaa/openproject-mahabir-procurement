@@ -1,0 +1,36 @@
+<section [attr.aria-label]="'Submitted revision ' + revisionNumber">
+  <div class="procurement-review--actions">
+    <button class="button" type="button" (click)="closed.emit()">Back to current revision</button>
+  </div>
+  <h4 tabindex="-1" data-procurement-revision-heading>Submitted revision {{ revisionNumber }} · Read only</h4>
+  @if (loading()) {
+    <p role="status">Loading submitted revision…</p>
+  }
+  @if (error(); as message) {
+    <p role="alert">{{ message }}</p>
+    <button class="button" type="button" (click)="load()">Try again</button>
+  }
+  @if (revision(); as detail) {
+    <p><strong>{{ detail.title || 'Untitled request' }}</strong></p>
+    <ul class="procurement-review--items">
+      @for (item of detail.items; track $index) {
+        <li>
+          <strong>{{ item.description }}</strong>
+          <div>
+            {{ item.quantity }} {{ item.unit }}
+            @if (item.estimated_unit_rate !== null) {
+              · Estimated rate {{ item.estimated_unit_rate }}
+            }
+          </div>
+          @if (item.note) {
+            <div class="procurement-review--note">{{ item.note }}</div>
+          }
+        </li>
+      }
+    </ul>
+    @if (detail.estimated_total !== null) {
+      <p>Estimated total: <strong>{{ detail.estimated_total }}</strong></p>
+    }
+    <mahabir-procurement-attachments [requestId]="detail.id" [revision]="detail.revision_number" />
+  }
+</section>

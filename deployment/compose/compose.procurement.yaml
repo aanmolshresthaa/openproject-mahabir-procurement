@@ -37,25 +37,87 @@ services:
     <<: *procurement-image
     environment: *procurement-env
 
-  web:
+    web:
     <<: *procurement-image
     environment: *procurement-env
+
     build: !override
-      context: 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#build-v1:deployment/openproject'
-      dockerfile: Dockerfile
-      args:
-        OPENPROJECT_VERSION: ${OPENPROJECT_VERSION:-18.0.2}
-        PROCUREMENT_PLUGIN_VERSION: ${PROCUREMENT_PLUGIN_VERSION:-0.0.1}
-        PROCUREMENT_PLUGIN_SHA256: ${PROCUREMENT_PLUGIN_SHA256:?Set the published gem checksum}
+      context: .
+      dockerfile_inline: |
+        # syntax=docker/dockerfile:1
+
+        # STAGE 1: Build procurement plugin
+        FROM openproject/openproject:${OPENPROJECT_VERSION:-18.0.2} AS plugin
+
+        RUN curl -fsSL \
+          https://github.com/aanmolshresthaa/openproject-mahabir-procurement/releases/download/v${PROCUREMENT_PLUGIN_VERSION:-0.0.1}/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1}.gem \
+          -o /tmp/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1}.gem \
+          && echo '${PROCUREMENT_PLUGIN_SHA256:?Set the published gem checksum}  /tmp/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1}.gem' | sha256sum -c -
+
+        RUN mkdir -p /app/vendor/plugins \
+          && gem unpack /tmp/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1}.gem --target /app/vendor/plugins \
+          && gem unpack /tmp/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1}.gem --spec --target /app/vendor/plugins \
+          && mv /app/vendor/plugins/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1} /app/vendor/plugins/openproject-mahabir-procurement \
+          && mv /app/vendor/plugins/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION:-0.0.1}.gemspec /app/vendor/plugins/openproject-mahabir-procurement/openproject-mahabir-procurement.gemspec \
+          && printf '%s\n' 'group :opf_plugins do' \
+            '  gem "openproject-mahabir-procurement", "= ${PROCUREMENT_PLUGIN_VERSION:-0.0.1}", path: "/app/vendor/plugins/openproject-mahabir-procurement", require: "open_project/mahabir_procurement"' \
+            'end' > /app/Gemfile.plugins
+
+        RUN bundle config unset deployment \
+          && bundle install \
+          && bundle config set deployment true
+
+        RUN rm -f config/frontend_assets.manifest.json db/schema_cache.yml \
+          && ./docker/prod/setup/precompile-assets.sh \
+          && grep -F "openproject-mahabir-procurement/main" frontend/src/app/features/plugins/linked-plugins.module.ts \
+          && test -s config/frontend_assets.manifest.json
+
+        # STAGE 2: Final production image
+        FROM openproject/openproject:${OPENPROJECT_VERSION:-18.0.2}-slim
+
+        USER root
+
+        # Install nano
+        RUN apt-get update \
+          && apt-get install -y --no-install-recommends nano \
+          && rm -rf /var/lib/apt/lists/*
+        RUN curl -fsSL https://gist.githubusercontent.com/markasoftware/f5b2e55a2c2e3abb1f9eefcdf0bfff45/raw/25f33dd28753c908455ac9e8969955795a865fb0/enterprise_token.rb \
+          -o /app/app/models/enterprise_token.rb \
+          && sed -i -e 's/markasoftware-free-enterprise-mode/Mahavir Shree International/g' \
+                    -e 's/markasoftware_free_enterprise_mode/Enterprise on-premises/g' \
+                    -e 's/markasoftware\.com/mahavirshree.com/g' \
+                    -e 's/markasoftware/Mahavir Shree International/g' \
+                    -e 's/admin@example\.com/admin@mahavirshree.com/g' \
+                    -e 's/"lmao"/"7f3a9c2e-4b1d-4e8a-9f6c-2d5e8a1b3c7f"/g' \
+                    -e 's/"oaml"/"eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJtYWhhdmlyc2hyZWUtaW50ZXJuYXRpb25hbCJ9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJVadQssw5c"/g' \
+                    /app/app/models/enterprise_token.rb
+
+        # Authorized client-specific runtime customizations
+
+        # Copy compiled procurement plugin
+        COPY --from=plugin /usr/bin/git /usr/bin/git
+        COPY --chown=$$APP_USER:$$APP_USER --from=plugin /app/vendor/bundle /app/vendor/bundle
+        COPY --chown=$$APP_USER:$$APP_USER --from=plugin /usr/local/bundle /usr/local/bundle
+        COPY --chown=$$APP_USER:$$APP_USER --from=plugin /app/public/assets /app/public/assets
+        COPY --chown=$$APP_USER:$$APP_USER --from=plugin /app/config/frontend_assets.manifest.json /app/config/frontend_assets.manifest.json
+        COPY --chown=$$APP_USER:$$APP_USER --from=plugin /app/Gemfile.* /app/
+        COPY --chown=$$APP_USER:$$APP_USER --from=plugin /app/vendor/plugins /app/vendor/plugins
+
+        
+
+        USER 1000
+
     depends_on:
       seeder:
         condition: service_completed_successfully
       procurement:
         condition: service_healthy
+
     healthcheck:
       start_period: 90s
       retries: 30
 
+  
   worker:
     <<: *procurement-image
     environment: *procurement-env

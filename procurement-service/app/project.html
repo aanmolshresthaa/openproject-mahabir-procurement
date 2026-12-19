@@ -3,24 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Project procurements</title>
-  <style>
-    :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#263238;background:#f6f8fa}
-    *{box-sizing:border-box}body{margin:0;padding:20px}main{max-width:1250px;margin:auto}.header,.panel,.summary-card{background:#fff;border:1px solid #d8dee4;border-radius:8px}.header{padding:18px;margin-bottom:14px;display:flex;align-items:flex-start;justify-content:space-between;gap:18px}.header h1{margin:0 0 6px}.muted{color:#667085}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}.summary-card{padding:16px}.summary-card strong{display:block;font-size:24px;margin-top:5px}.panel{padding:18px}.filters{display:flex;gap:12px;margin-bottom:16px}.filters input,.filters select{padding:9px;border:1px solid #aeb8c2;border-radius:5px;background:#fff}.filters input{min-width:280px;flex:1}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #e5e7eb;vertical-align:top}th{font-size:12px;text-transform:uppercase;color:#667085}.task-link{color:#126aa3;font-weight:700;text-decoration:none}.pill{display:inline-block;padding:4px 9px;border-radius:999px;background:#e8f2ff;color:#064b8e;font-size:12px;font-weight:700;text-transform:capitalize}.empty{text-align:center;padding:45px;color:#667085}.error{background:#fee4e2;color:#912018;padding:12px;border-radius:6px;margin-bottom:14px}@media(max-width:850px){body{padding:8px}.summary{grid-template-columns:1fr}.filters{flex-direction:column}.filters input{min-width:0}table{display:block;overflow-x:auto}.header{flex-direction:column}}
-  </style>
+  <title>Project procurements · Mahavir Shree International</title>
+  <link rel="stylesheet" href="/mahavir_procurement/api/styles-css">
 </head>
 <body><main>
-  <section class="header"><div><h1>Project procurements</h1><div class="muted" id="project-name">Loading project…</div></div></section>
-  <div id="error"></div>
-  <section class="summary">
-    <div class="summary-card"><span class="muted">Requests</span><strong id="request-count">—</strong></div>
-    <div class="summary-card"><span class="muted">Active requests</span><strong id="active-count">—</strong></div>
-    <div class="summary-card"><span class="muted">Estimated project spend</span><strong id="project-total">—</strong></div>
+  <header class="page-header">
+    <div>
+      <div data-brand></div>
+      <h1>Project procurements</h1>
+      <div class="muted" id="project-name">Loading project…</div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="secondary" id="export" disabled><span aria-hidden="true">⇩</span> Export CSV</button>
+    </div>
+  </header>
+
+  <div id="error" aria-live="polite"></div>
+
+  <section class="tiles" aria-label="Summary">
+    <div class="tile"><span>Requests</span><strong id="request-count">—</strong><small id="request-sub">&nbsp;</small></div>
+    <div class="tile"><span>In progress</span><strong id="active-count">—</strong><small id="active-sub">&nbsp;</small></div>
+    <div class="tile"><span>Requested value</span><strong id="requested-total">—</strong><small>Estimated · excludes rejected</small></div>
+    <div class="tile"><span>Approved value</span><strong id="approved-total">—</strong><small>Approved or sent to procurement</small></div>
   </section>
-  <section class="panel">
-    <div class="filters"><input id="search" type="search" placeholder="Search request, task, or person"><select id="status"><option value="">All statuses</option><option value="draft">Draft</option><option value="changes_requested">Changes requested</option><option value="in_review">In review</option><option value="reviewed">Reviewed</option><option value="approved">Approved</option><option value="sent_to_procurement">Sent to procurement</option><option value="rejected">Rejected</option></select></div>
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="search"><input id="search" type="search" placeholder="Search by request, work package or person" aria-label="Search procurements"></div>
+      <span class="result-count" id="result-count" aria-live="polite"></span>
+    </div>
+    <div class="filter-chips" id="status-chips" role="group" aria-label="Filter by status"></div>
     <div id="table"></div>
   </section>
 </main>
-<script src="/mahabir_procurement/api/project-javascript"></script>
-</body></html>
+<script src="/mahavir_procurement/api/common-javascript"></script>
+<script src="/mahavir_procurement/api/project-javascript"></script>
+</body>
+</html>

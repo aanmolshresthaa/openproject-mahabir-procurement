@@ -3,16 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>My procurement actions</title>
-  <style>
-    :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#263238;background:#f6f8fa}
-    *{box-sizing:border-box}body{margin:0;padding:20px}main{max-width:1100px;margin:auto}.header,.card{background:#fff;border:1px solid #d8dee4;border-radius:8px;padding:18px;margin-bottom:14px}.header{display:flex;justify-content:space-between;align-items:center;gap:16px}.count{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 10px;border-radius:999px;background:#d1242f;color:#fff;font-weight:800}.section-title{font-size:18px;margin:24px 0 10px}.card{border-left:5px solid #d1242f}.card.waiting{border-left-color:#98a2b3}.request-head{display:flex;justify-content:space-between;gap:16px}.muted{color:#667085}.pill{display:inline-block;padding:4px 9px;border-radius:999px;background:#fff3cd;color:#664d03;font-size:12px;font-weight:700}.card.waiting .pill{background:#eef2f6;color:#344054}.people{margin:12px 0;color:#475467}.button{display:inline-block;border-radius:5px;padding:9px 13px;background:#1f6f9f;color:#fff;text-decoration:none;font-weight:700}.card.waiting .button{background:#667085}.empty{text-align:center;padding:50px;color:#667085}.error{background:#fee4e2;color:#912018;padding:12px;border-radius:6px}@media(max-width:700px){body{padding:8px}.request-head,.header{align-items:flex-start;flex-direction:column}}
-  </style>
+  <title>My procurement · Mahavir Shree International</title>
+  <link rel="stylesheet" href="/mahavir_procurement/api/styles-css">
 </head>
 <body><main>
-  <section class="header"><div><h1>My procurement actions</h1><div class="muted" id="identity">Loading your assigned requests…</div></div><span class="count" id="count" hidden></span></section>
-  <div id="error"></div>
-  <div id="items"></div>
+  <header class="page-header">
+    <div>
+      <div data-brand></div>
+      <h1>My procurement</h1>
+      <div class="muted" id="identity">Loading your requests…</div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="secondary" id="refresh" aria-label="Refresh list"><span aria-hidden="true">↻</span> Refresh</button>
+    </div>
+  </header>
+
+  <div id="error" aria-live="polite"></div>
+
+  <section class="tiles three" aria-label="Summary">
+    <div class="tile" id="tile-action"><span>Needs your action</span><strong id="action-count">—</strong><small id="action-value">&nbsp;</small></div>
+    <div class="tile"><span>Waiting on others</span><strong id="waiting-count">—</strong><small id="waiting-value">&nbsp;</small></div>
+    <div class="tile"><span>Last updated</span><strong id="refreshed" style="font-size:16px;margin-top:8px">—</strong><small>Refreshes automatically</small></div>
+  </section>
+
+  <div class="toolbar" id="toolbar" hidden>
+    <div class="search"><input id="search" type="search" placeholder="Search by request, work package, person or project" aria-label="Search requests"></div>
+    <select id="project-filter" aria-label="Filter by project" style="width:auto;min-width:200px"></select>
+  </div>
+
+  <div id="items" aria-live="polite"></div>
 </main>
-<script src="/mahabir_procurement/api/inbox-javascript"></script>
-</body></html>
+<script src="/mahavir_procurement/api/common-javascript"></script>
+<script src="/mahavir_procurement/api/inbox-javascript"></script>
+</body>
+</html>

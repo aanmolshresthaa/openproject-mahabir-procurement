@@ -1,4 +1,4 @@
-# Mahabir procurement OpenProject plugin
+# Mahavir Shree International procurement OpenProject plugin
 
 This gem is the thin OpenProject-facing portion of the procurement system.
 It must not define database migrations or save procurement records through

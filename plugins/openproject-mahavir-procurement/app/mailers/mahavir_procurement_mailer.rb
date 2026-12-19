@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class MahabirProcurementMailer < ActionMailer::Base
+class MahavirProcurementMailer < ActionMailer::Base
   default from: -> { Setting.mail_from }
 
   def workflow_notification(recipient:, snapshot:, action:, request_url:)
@@ -26,7 +26,7 @@ class MahabirProcurementMailer < ActionMailer::Base
              when "send" then "Approved procurement request"
              end
 
-    "[Mahabir Procurement] #{prefix}: #{@snapshot[:work_package_subject]}"
+    "[Mahavir Shree International] #{prefix}: #{@snapshot[:work_package_subject]}"
   end
 
   def instruction_for(action)

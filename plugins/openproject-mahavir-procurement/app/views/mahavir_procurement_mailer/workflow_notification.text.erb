@@ -1,0 +1,24 @@
+Mahavir Shree International · Procurement
+==========================================
+
+<%= @instruction %>
+
+PR-<%= @snapshot[:id] %>: <%= @snapshot[:work_package_subject] %>
+Status: <%= @snapshot[:status].to_s.humanize %>
+Revision: <%= @snapshot[:revision] %>
+
+Requester: <%= @snapshot[:requester_name] %>
+Reviewer: <%= @snapshot[:reviewer_name] %>
+Final approver: <%= @snapshot[:approver_name] %>
+
+Items:
+<% @snapshot[:items].each do |item| -%>
+- <%= item[:description] %>: <%= number_with_precision(item[:quantity], precision: 3, strip_insignificant_zeros: true) %> <%= item[:unit] %> × NPR <%= number_with_precision(item[:estimated_rate], precision: 2, delimiter: ",") %>
+<% end -%>
+
+Estimated total: NPR <%= number_with_precision(@snapshot[:total], precision: 2, delimiter: ",") %>
+
+Open request: <%= @request_url %>
+
+--
+This notification was sent immediately by the Mahavir Shree International procurement plugin.

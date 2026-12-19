@@ -4,7 +4,7 @@ FROM openproject/openproject:${OPENPROJECT_TAG}
 # The procurement gem is deliberately UI-only. It must not contain migrations
 # or persistence models; all procurement state belongs to procurement-db.
 COPY Gemfile.plugins /app/Gemfile.plugins
-COPY plugins/openproject-mahabir-procurement /app/vendor/plugins/openproject-mahabir-procurement
+COPY plugins/openproject-mahavir-procurement /app/vendor/plugins/openproject-mahavir-procurement
 
 RUN bundle config unset deployment \
  && bundle install \

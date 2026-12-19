@@ -61,5 +61,4 @@ UPDATE enabled_modules SET name = 'mahavir_procurement' WHERE name = 'mahabir_pr
 UPDATE role_permissions SET permission = 'view_mahavir_procurement' WHERE permission = 'view_mahabir_procurement';
 ```
 
-Procurement data in `procurement-db` is unaffected. Update `PROCUREMENT_EMAIL_TO`
-in your `.env` if it still points at the old mailbox.
+Procurement data in `procurement-db` is unaffected.

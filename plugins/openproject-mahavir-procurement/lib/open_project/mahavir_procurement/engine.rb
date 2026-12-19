@@ -8,7 +8,7 @@ module OpenProject
       include OpenProject::Plugins::ActsAsOpEngine
 
       register "openproject-mahavir-procurement",
-               author_url: "https://mahavirshreeinternational.com",
+               author_url: "https://mahavirshree.com",
                requires_openproject: ">= 17.0.0" do
         visible_to_logged_in_user = ->(*) { User.current.logged? }
 

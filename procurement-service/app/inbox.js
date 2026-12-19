@@ -1,6 +1,6 @@
 const {
   esc, money, statusBadge, waitingOn, rolesOf, timeTag, fetchJSON, callout,
-  emptyState, skeletons, withBusy,
+  emptyState, loading, withBusy,
 } = window.MSP;
 
 const $ = (id) => document.getElementById(id);
@@ -9,8 +9,8 @@ let entries = [];
 let loaded = false;
 
 function requiredAction(request, actor) {
-  if (actor.id === request.requester_id && request.status === 'draft') return 'Submit draft';
-  if (actor.id === request.requester_id && request.status === 'changes_requested') return 'Revise and resubmit';
+  if (actor.id === request.requester_id && request.status === 'draft') return 'Submit';
+  if (actor.id === request.requester_id && request.status === 'changes_requested') return 'Revise';
   if (actor.id === request.reviewer_id && request.status === 'in_review') return 'Review';
   if (actor.id === request.approver_id && request.status === 'reviewed') return 'Approve';
   if (actor.id === request.approver_id && request.status === 'approved') return 'Send to procurement';
@@ -32,23 +32,21 @@ function render({ request, action }) {
   const roles = rolesOf(request, context.actor.id);
   const waiting = waitingOn(request);
   const itemCount = request.items?.length || 0;
-  const waitingText = !action && waiting ? `<span>Waiting on <strong>${esc(waiting.name)}</strong></span>` : '';
-  return `<article class="card inbox-item ${action ? 'needs-attention' : 'waiting'}">
-    <div>
-      <h2><a target="_top" href="${href}">PR-${request.id} · ${esc(request.work_package_subject)}</a></h2>
-      <div class="line">
-        ${statusBadge(request.status)}
-        ${project ? `<span>${esc(project.name)}</span>` : ''}
-        ${roles.length ? `<span class="chip">You: ${esc(roles.join(' & '))}</span>` : ''}
-        ${waitingText}
-        <span>Updated ${timeTag(request.updated_at)}</span>
-      </div>
-      <div class="line"><span>${esc(request.requester_name)} → ${esc(request.reviewer_name)} → ${esc(request.approver_name)}</span></div>
+  const mine = Number(request.requester_id) === Number(context.actor.id);
+  const meta = [
+    project ? esc(project.name) : '',
+    mine ? 'Raised by you' : `Raised by ${esc(request.requester_name)}`,
+    roles.filter((role) => role !== 'requester').length ? `You are ${esc(roles.filter((role) => role !== 'requester').join(' and '))}` : '',
+    `Updated ${timeTag(request.updated_at)}`,
+  ].filter(Boolean).join(' · ');
+  return `<article class="inbox-item ${action ? 'needs-attention' : 'waiting'}">
+    <div class="main">
+      <h3><a target="_top" href="${href}"><span class="ref">PR-${request.id}</span>${esc(request.work_package_subject)}</a></h3>
+      <div class="line">${meta}</div>
     </div>
-    <div class="side">
-      <div class="amount"><strong>${money(request.total)}</strong><small>${itemCount} ${itemCount === 1 ? 'item' : 'items'}</small></div>
-      <a class="button ${action ? '' : 'secondary'}" target="_top" href="${href}">${esc(action || 'View')}${action ? ' →' : ''}</a>
-    </div>
+    <div class="state">${statusBadge(request.status)}${!action && waiting ? `<div class="line">Waiting on ${esc(waiting.name)}</div>` : ''}</div>
+    <div class="amount num"><strong>${money(request.total)}</strong><small>${itemCount} ${itemCount === 1 ? 'item' : 'items'}</small></div>
+    <div class="go"><a class="button small ${action ? '' : 'secondary'}" target="_top" href="${href}">${esc(action || 'Open')}</a></div>
   </article>`;
 }
 
@@ -70,39 +68,27 @@ function renderList() {
   const waiting = visible.filter((entry) => !entry.action);
 
   if (!entries.length) {
-    $('items').innerHTML = `<section class="card">${emptyState('✓', 'You are all caught up',
-      'Nothing is waiting for you. Requests you raise, review or approve will appear here while they are in progress.')}</section>`;
+    $('items').innerHTML = `<section class="list">${emptyState('No open requests',
+      'Requests you raise, review or approve are listed here while they are in progress.')}</section>`;
     return;
   }
   if (!visible.length) {
-    $('items').innerHTML = `<section class="card">${emptyState('⌕', 'No matching requests', 'Try a different search or project.',
+    $('items').innerHTML = `<section class="list">${emptyState('No matching requests', 'Change the search or project filter.',
       '<button type="button" class="secondary" data-action="clear">Clear filters</button>')}</section>`;
     return;
   }
 
-  const sections = [];
-  if (actionable.length) {
-    sections.push(`<h2 class="section-title">Needs your action <span class="count-badge">${actionable.length}</span></h2>${actionable.map(render).join('')}`);
-  } else {
-    sections.push(`<h2 class="section-title">Needs your action</h2>${callout('success', 'Nothing needs your action right now.')}`);
-  }
-  if (waiting.length) {
-    sections.push(`<h2 class="section-title">Waiting on others <span class="chip">${waiting.length}</span></h2>${waiting.map(render).join('')}`);
-  }
+  const total = (list) => money(list.reduce((sum, { request }) => sum + Number(request.total), 0));
+  const section = (title, list, emptyText) => `<h2 class="section-title">${title} <span>${list.length}${list.length ? ` · ${total(list)}` : ''}</span></h2>
+    <div class="list">${list.length ? list.map(render).join('') : `<div class="empty">${emptyText}</div>`}</div>`;
+  const sections = [section('Needs your action', actionable, 'Nothing needs your action.')];
+  if (waiting.length) sections.push(section('Waiting on others', waiting, ''));
   $('items').innerHTML = sections.join('');
 }
 
 function renderSummary() {
-  const actionable = entries.filter((entry) => entry.action);
-  const waiting = entries.filter((entry) => !entry.action);
-  const total = (list) => list.reduce((sum, { request }) => sum + Number(request.total), 0);
-  $('identity').textContent = `Signed in as ${context.actor.name}`;
-  $('action-count').textContent = actionable.length;
-  $('action-value').textContent = actionable.length ? `${money(total(actionable))} estimated` : 'All clear';
-  $('tile-action').classList.toggle('accent', actionable.length > 0);
-  $('waiting-count').textContent = waiting.length;
-  $('waiting-value').textContent = waiting.length ? `${money(total(waiting))} estimated` : '\u00a0';
-  $('refreshed').textContent = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  $('identity').textContent = context.actor.name;
+  $('refreshed').textContent = `Updated ${new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
 
   const projectIds = new Set(entries.map(({ request }) => String(request.openproject_project_id)));
   const projects = context.projects.filter((item) => projectIds.has(String(item.id)));
@@ -114,7 +100,7 @@ function renderSummary() {
 }
 
 async function load() {
-  if (!loaded) $('items').innerHTML = skeletons(3);
+  if (!loaded) $('items').innerHTML = loading();
   try {
     const [nextContext, items] = await Promise.all([
       fetchJSON('/mahavir_procurement/inbox_context'),
@@ -130,7 +116,7 @@ async function load() {
     renderList();
   } catch (error) {
     if (!loaded) $('items').innerHTML = '';
-    $('error').innerHTML = `<div class="notice">${callout('error', `Could not load your procurement requests. ${esc(error.message)}`)}</div>`;
+    $('error').innerHTML = `<div class="notice">${callout('error', `Could not load requests. ${esc(error.message)}`)}</div>`;
   }
 }
 

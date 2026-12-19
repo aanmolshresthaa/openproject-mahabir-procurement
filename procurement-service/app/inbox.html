@@ -9,26 +9,20 @@
 <body><main>
   <header class="page-header">
     <div>
-      <div data-brand></div>
-      <h1>My procurement</h1>
-      <div class="muted" id="identity">Loading your requests…</div>
+      <h1>My procurement requests</h1>
+      <div class="muted" id="identity">Loading…</div>
     </div>
     <div class="header-actions">
-      <button type="button" class="secondary" id="refresh" aria-label="Refresh list"><span aria-hidden="true">↻</span> Refresh</button>
+      <span class="muted small" id="refreshed"></span>
+      <button type="button" class="secondary" id="refresh">Refresh</button>
     </div>
   </header>
 
   <div id="error" aria-live="polite"></div>
 
-  <section class="tiles three" aria-label="Summary">
-    <div class="tile" id="tile-action"><span>Needs your action</span><strong id="action-count">—</strong><small id="action-value">&nbsp;</small></div>
-    <div class="tile"><span>Waiting on others</span><strong id="waiting-count">—</strong><small id="waiting-value">&nbsp;</small></div>
-    <div class="tile"><span>Last updated</span><strong id="refreshed" style="font-size:16px;margin-top:8px">—</strong><small>Refreshes automatically</small></div>
-  </section>
-
   <div class="toolbar" id="toolbar" hidden>
-    <div class="search"><input id="search" type="search" placeholder="Search by request, work package, person or project" aria-label="Search requests"></div>
-    <select id="project-filter" aria-label="Filter by project" style="width:auto;min-width:200px"></select>
+    <div class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Search request, work package, person or project" aria-label="Search requests"></div>
+    <select id="project-filter" aria-label="Filter by project"></select>
   </div>
 
   <div id="items" aria-live="polite"></div>

@@ -1,6 +1,6 @@
 const {
-  esc, money, statusBadge, waitingOn, stepper, timeTag, fullDate, fetchJSON,
-  callout, emptyState, skeletons, withBusy,
+  esc, money, amount, icon, statusBadge, waitingOn, stepper, timeTag, fullDate, fetchJSON,
+  callout, emptyState, loading, withBusy,
 } = window.MSP;
 
 const q = new URLSearchParams(location.search);
@@ -62,8 +62,8 @@ function checkRoute() {
   const reviewer = Number($('reviewer').value);
   const approver = Number($('approver').value);
   const warnings = [];
-  if (reviewer && reviewer === approver) warnings.push('The same person is both reviewer and final approver.');
-  if (reviewer === Number(actor.id) || approver === Number(actor.id)) warnings.push('You have assigned yourself to approve your own request.');
+  if (reviewer && reviewer === approver) warnings.push('Reviewer and final approver are the same person.');
+  if (reviewer === Number(actor.id) || approver === Number(actor.id)) warnings.push('You are on the approval route for your own request.');
   $('route-warning').hidden = !warnings.length;
   $('route-warning').textContent = warnings.join(' ');
 }
@@ -87,22 +87,22 @@ function itemRow(item = {}) {
   const quantity = item.quantity ?? 1;
   const rate = item.estimated_rate ?? '';
   return `<div class="item-row">
-    <label><span class="row-label">Description</span><input class="desc" required maxlength="500" placeholder="What do you need? e.g. Adhesive sample" value="${esc(item.description || '')}" aria-label="Item description"></label>
+    <label><span class="row-label">Description</span><input class="desc" required maxlength="500" placeholder="Item description" value="${esc(item.description || '')}" aria-label="Item description"></label>
     <label><span class="row-label">Quantity</span><input class="qty num" type="number" required min="0.001" step="any" inputmode="decimal" value="${esc(quantity)}" aria-label="Quantity"></label>
     <label><span class="row-label">Unit</span><input class="unit" required maxlength="50" list="unit-options" value="${esc(item.unit || 'pcs')}" aria-label="Unit"></label>
-    <label><span class="row-label">Est. rate (NPR)</span><input class="rate num" type="number" required min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${esc(rate)}" aria-label="Estimated rate"></label>
-    <div class="line-total num" aria-label="Line total">${money(Number(quantity) * Number(rate || 0))}</div>
-    <button type="button" class="ghost icon-only" data-item-action="remove" aria-label="Remove item" title="Remove item">✕</button>
+    <label><span class="row-label">Rate (NPR)</span><input class="rate num" type="number" required min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${esc(rate)}" aria-label="Estimated rate"></label>
+    <div class="line-total num" aria-label="Amount">${amount(Number(quantity) * Number(rate || 0))}</div>
+    <button type="button" class="ghost icon-only" data-item-action="remove" aria-label="Remove item" title="Remove item">${icon('x')}</button>
   </div>`;
 }
 
 function itemEditor(items) {
   const rows = (items.length ? items : [{}]).map(itemRow).join('');
   return `<div class="item-editor">
-    <div class="item-row head" aria-hidden="true"><span>Description</span><span class="num">Quantity</span><span>Unit</span><span class="num">Est. rate</span><span class="num">Line total</span><span></span></div>
+    <div class="item-row head" aria-hidden="true"><span>Description</span><span class="num">Quantity</span><span>Unit</span><span class="num">Rate (NPR)</span><span class="num">Amount (NPR)</span><span></span></div>
     <div class="item-rows">${rows}</div>
     <div class="editor-footer">
-      <button type="button" class="secondary small" data-item-action="add"><span aria-hidden="true">＋</span> Add item</button>
+      <button type="button" class="secondary small" data-item-action="add">Add item</button>
       <div class="grand-total">Estimated total <strong class="editor-total">${money(sumItems(items))}</strong></div>
     </div>
   </div>`;
@@ -117,7 +117,7 @@ function updateEditorTotals(editor) {
   editor.querySelectorAll('.item-rows .item-row').forEach((row) => {
     const line = Number(row.querySelector('.qty').value || 0) * Number(row.querySelector('.rate').value || 0);
     total += line;
-    row.querySelector('.line-total').textContent = money(line);
+    row.querySelector('.line-total').textContent = amount(line);
   });
   editor.querySelector('.editor-total').textContent = money(total);
 }
@@ -150,7 +150,7 @@ document.addEventListener('click', (event) => {
     rows.insertAdjacentHTML('beforeend', itemRow());
     rows.lastElementChild.querySelector('.desc').focus();
   } else if (rows.children.length === 1) {
-    showError('A procurement request needs at least one item.');
+    showError('A request needs at least one item.');
   } else {
     button.closest('.item-row').remove();
   }
@@ -170,7 +170,7 @@ function actionsFor(request) {
 function actionLabel(action, request) {
   const labels = {
     edit: 'Edit items',
-    review: 'Review and forward',
+    review: 'Forward for approval',
     request_changes: 'Request revision',
     reject: 'Reject',
     approve: 'Approve',
@@ -189,26 +189,26 @@ function actionClass(action) {
 
 const COMPOSERS = {
   request_changes: {
-    title: 'Request a revision',
-    help: 'Explain what needs to change. The requester will be emailed and can edit and resubmit.',
-    placeholder: 'e.g. Please add a second quote for the adhesive',
-    confirm: 'Send back for revision', className: '', required: true,
+    title: 'Request revision',
+    help: 'The requester is emailed your note and can edit and resubmit.',
+    placeholder: 'What needs to change',
+    confirm: 'Request revision', className: '', required: true,
   },
   reject: {
-    title: 'Reject this request',
-    help: 'Rejection ends the workflow; the requester will need to raise a new request. Give a reason.',
-    placeholder: 'Reason for rejection',
+    title: 'Reject request',
+    help: 'This closes the request. The requester is emailed your reason.',
+    placeholder: 'Reason',
     confirm: 'Reject request', className: 'danger', required: true,
   },
   comment: {
-    title: 'Add a comment',
-    help: 'Comments appear in the activity history for everyone on this request.',
-    placeholder: 'Write a comment…',
-    confirm: 'Post comment', className: '', required: true,
+    title: 'Comment',
+    help: '',
+    placeholder: 'Visible to everyone on this request',
+    confirm: 'Add comment', className: '', required: true,
   },
   send: {
-    title: 'Send to procurement?',
-    help: 'This completes the approval workflow and emails the approved request to the procurement team. It cannot be undone.',
+    title: 'Send to procurement',
+    help: 'Emails the approved request to the procurement team. This cannot be undone.',
     confirm: 'Send to procurement', className: '', required: false,
   },
 };
@@ -223,46 +223,49 @@ function reasonFrom(event) {
   return index > 0 ? event.message.slice(index + 2) : '';
 }
 
+// One line under the items saying where the request stands and what, if
+// anything, the current user has to do.
 function guidance(request, actions) {
   const reviewer = esc(request.reviewer_name);
   const approver = esc(request.approver_name);
+  const quote = (event) => (reasonFrom(event) ? ` <q>${esc(reasonFrom(event))}</q>` : '');
+  const line = (html, tone = '') => `<div class="next-step ${tone}">${html}</div>`;
   if (actions.length) {
+    const revision = latestEvent(request, ['request_changes']);
     const messages = {
-      draft: `<strong>Your draft is ready to submit.</strong> Check the items, then submit it to ${reviewer} for review.`,
-      changes_requested: `<strong>A revision was requested.</strong> ${reasonFrom(latestEvent(request, ['request_changes'])) ? `“${esc(reasonFrom(latestEvent(request, ['request_changes'])))}”. ` : ''}Edit the items and resubmit.`,
-      in_review: `<strong>Your review is needed.</strong> Forward it to ${approver} for final approval, request a revision, or reject it.`,
-      reviewed: `<strong>Your final approval is needed.</strong> ${reviewer} has reviewed this request.`,
-      approved: '<strong>Approved.</strong> Send it to the procurement team so they can place the order.',
+      draft: `<strong>Draft.</strong> Submit to ${reviewer} for review.`,
+      changes_requested: `<strong>Revision requested${revision ? ` by ${esc(revision.actor_name)}` : ''}.</strong>${quote(revision)}`,
+      in_review: `<strong>Your review is needed.</strong> Next: ${approver} for final approval.`,
+      reviewed: `<strong>Your approval is needed.</strong> Reviewed by ${reviewer}.`,
+      approved: '<strong>Approved.</strong> Not yet sent to procurement.',
     };
-    return callout('attention', messages[request.status] || '<strong>Action needed.</strong>', '●');
+    return line(messages[request.status] || '<strong>Your action is needed.</strong>');
   }
   if (request.status === 'rejected') {
     const event = latestEvent(request, ['reject']);
-    const reason = reasonFrom(event);
-    return callout('error', `<strong>Rejected${event ? ` by ${esc(event.actor_name)}` : ''}.</strong>${reason ? ` “${esc(reason)}”` : ''}`);
+    return line(`<strong>Rejected${event ? ` by ${esc(event.actor_name)}` : ''}.</strong>${quote(event)}`, 'rejected');
   }
   if (request.status === 'sent_to_procurement') {
     const event = latestEvent(request, ['send']);
-    return callout('success', `<strong>Sent to procurement</strong>${event ? ` ${esc(fullDate(event.created_at))}` : ''}. No further action is needed.`);
+    return line(`Sent to procurement${event ? ` on ${esc(fullDate(event.created_at))}` : ''}.`);
   }
   const waiting = waitingOn(request);
-  return waiting ? callout('info', `Waiting on <strong>${esc(waiting.name)}</strong> (${waiting.role}).`, '⏳') : '';
+  return line(waiting ? `Waiting on ${esc(waiting.name)} (${waiting.role}).` : '');
 }
 
 // ---------- Rendering ----------
 
 function itemsTable(request) {
-  const rows = request.items.map((item) => `<tr><td>${esc(item.description)}</td><td class="num">${esc(Number(item.quantity))}</td><td>${esc(item.unit)}</td><td class="num">${money(item.estimated_rate)}</td><td class="num">${money(item.total)}</td></tr>`).join('');
-  return `<div class="items-wrap"><table class="items"><thead><tr><th>Description</th><th class="num">Qty</th><th>Unit</th><th class="num">Est. rate</th><th class="num">Total</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="4">Estimated total</td><td class="num">${money(request.total)}</td></tr></tfoot></table></div>`;
+  const rows = request.items.map((item, index) => `<tr><td class="idx">${index + 1}</td><td>${esc(item.description)}</td><td class="num">${esc(Number(item.quantity))}</td><td>${esc(item.unit)}</td><td class="num">${amount(item.estimated_rate)}</td><td class="num">${amount(item.total)}</td></tr>`).join('');
+  return `<div class="items-wrap"><table class="items"><thead><tr><th class="idx"><span class="visually-hidden">Line</span></th><th>Description</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate (NPR)</th><th class="num">Amount (NPR)</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td></td><td colspan="4">Estimated total</td><td class="num">${amount(request.total)}</td></tr></tfoot></table></div>`;
 }
 
 function editPanel(request) {
   if (editingRequestId !== request.id) return '';
   return `<div class="panel" data-edit-panel>
     <h3>Edit items</h3>
-    <p>Save your changes, then ${request.status === 'changes_requested' ? 'resubmit' : 'submit'} the request for review.</p>
     ${itemEditor(request.items)}
-    <label style="margin-top:14px">Revision note <span class="subtle">(optional)</span><textarea class="edit-comment" placeholder="Summarise what you changed"></textarea></label>
+    <label style="margin-top:12px">Note on changes <span class="muted" style="font-weight:400">(optional)</span><textarea class="edit-comment"></textarea></label>
     <div class="actions"><button type="button" data-action="save_edit">Save changes</button><button type="button" class="secondary" data-action="cancel_panel">Cancel</button></div>
   </div>`;
 }
@@ -274,7 +277,7 @@ function composerPanel(request) {
     ? `<textarea class="composer-text" ${config.required ? 'required' : ''} placeholder="${esc(config.placeholder)}" aria-label="${esc(config.title)}"></textarea>` : '';
   return `<div class="panel" data-composer>
     <h3>${esc(config.title)}</h3>
-    <p>${esc(config.help)}</p>
+    ${config.help ? `<p>${esc(config.help)}</p>` : ''}
     ${field}
     <div class="actions"><button type="button" class="${config.className}" data-action="confirm_composer">${esc(config.confirm)}</button><button type="button" class="secondary" data-action="cancel_panel">Cancel</button></div>
   </div>`;
@@ -284,18 +287,18 @@ function eventItem(event) {
   const isComment = event.event_type === 'comment';
   const index = event.message.indexOf(': ');
   const splittable = !isComment && event.event_type !== 'send' && index > 0;
-  const title = isComment ? `${esc(event.actor_name)} commented` : esc(splittable ? event.message.slice(0, index) : event.message);
+  const title = isComment ? 'Comment' : esc(splittable ? event.message.slice(0, index) : event.message);
   const body = isComment ? event.message : splittable ? event.message.slice(index + 2) : '';
-  const who = isComment ? '' : `${esc(event.actor_name)} · `;
-  return `<li class="e-${esc(event.event_type)}"><strong>${title}</strong>${body ? `<div class="comment-body">${esc(body)}</div>` : ''}<span class="when">${who}${timeTag(event.created_at)}</span></li>`;
+  return `<li class="e-${esc(event.event_type)}"><time class="when" datetime="${esc(event.created_at)}">${esc(fullDate(event.created_at))}</time><div class="what"><strong>${title}</strong> <span class="muted">· ${esc(event.actor_name)}</span>${body ? `<div class="comment-body">${esc(body)}</div>` : ''}</div></li>`;
 }
 
 function activity(request) {
   const events = request.events || [];
   if (!events.length) return '';
   const open = openActivity.has(request.id) ? ' open' : '';
+  const last = events[0].event_type === 'comment' ? `${events[0].actor_name} commented` : events[0].message.split(': ')[0];
   return `<details class="activity" data-activity="${request.id}"${open}>
-    <summary><strong>Activity</strong><span>(${events.length})</span><span class="subtle">· ${esc(events[0].event_type === 'comment' ? `${events[0].actor_name} commented` : events[0].message.split(': ')[0])} ${timeTag(events[0].created_at)}</span></summary>
+    <summary><strong>Activity</strong><span>${events.length}</span><span class="last">· ${esc(last)}, ${timeTag(events[0].created_at)}</span></summary>
     <ol class="timeline">${events.map(eventItem).join('')}</ol>
   </details>`;
 }
@@ -303,25 +306,26 @@ function activity(request) {
 function render(request) {
   const actions = actionsFor(request);
   const busyPanel = editingRequestId === request.id || composer?.id === request.id;
-  const buttons = busyPanel ? '' : actions.map((action) => `<button type="button" class="${actionClass(action)}" data-action="${action}">${esc(actionLabel(action, request))}</button>`).join('');
-  const commentButton = busyPanel ? '' : '<span class="spacer"></span><button type="button" class="ghost" data-action="comment">💬 Comment</button>';
+  const buttons = busyPanel ? '' : [...actions].reverse().map((action) => `<button type="button" class="${actionClass(action)}" data-action="${action}">${esc(actionLabel(action, request))}</button>`).join('');
+  const commentButton = busyPanel ? '' : '<button type="button" class="ghost" data-action="comment">Comment</button>';
   const cardFlash = flash && flash.id === request.id ? callout(flash.kind, flash.html) : '';
   const classes = ['card', actions.length ? 'needs-attention' : '', highlightId === request.id ? 'highlight' : ''].filter(Boolean).join(' ');
   return `<article class="${classes}" data-request-card="${request.id}" id="request-${request.id}" aria-labelledby="request-title-${request.id}">
-    <div class="request-head">
-      <div>
-        <div class="request-title"><h2 id="request-title-${request.id}">PR-${request.id}</h2>${statusBadge(request.status)}${request.revision > 1 ? `<span class="chip">Revision ${request.revision}</span>` : ''}</div>
-        <div class="request-meta">Requested by ${esc(request.requester_name)} · updated ${timeTag(request.updated_at)}</div>
+    <div class="card-body">
+      <div class="request-head">
+        <div>
+          <div class="request-title"><h2 id="request-title-${request.id}">PR-${request.id}</h2>${statusBadge(request.status)}${request.revision > 1 ? `<span class="muted small">Revision ${request.revision}</span>` : ''}</div>
+          <div class="request-meta">${esc(request.requester_name)} · updated ${timeTag(request.updated_at)}</div>
+        </div>
+        <div class="request-total"><span>Estimated total</span><strong>${money(request.total)}</strong></div>
       </div>
-      <div class="request-total"><span>Estimated total</span><strong>${money(request.total)}</strong></div>
+      ${stepper(request)}
+      ${cardFlash}
+      ${editingRequestId === request.id ? '' : itemsTable(request)}
     </div>
-    ${stepper(request)}
-    ${cardFlash}
-    ${guidance(request, actions)}
-    ${editingRequestId === request.id ? '' : itemsTable(request)}
     ${editPanel(request)}
     ${composerPanel(request)}
-    <div class="actions">${buttons}${commentButton}</div>
+    <div class="card-foot">${guidance(request, actions)}<div class="actions">${commentButton}${buttons}</div></div>
     ${activity(request)}
   </article>`;
 }
@@ -331,17 +335,13 @@ function sortRequests(list) {
 }
 
 function renderRequests() {
-  const count = requests.filter((request) => actionsFor(request).length).length;
   if (!requests.length) {
-    $('requests').innerHTML = `<section class="card">${emptyState('📦', 'No procurement requests yet',
-      'Raise a request for the materials or services this work package needs. It will go to a reviewer and a final approver before reaching the procurement team.',
-      '<button type="button" data-action="open_form">＋ New request</button>')}</section>`;
+    $('requests').innerHTML = `<section class="card">${emptyState('No procurement requests',
+      'Requests raised on this work package go to a reviewer and a final approver, then to the procurement team.',
+      '<button type="button" class="secondary" data-action="open_form">New request</button>')}</section>`;
     return;
   }
-  const summary = count
-    ? callout('attention', `<strong>${count} ${count === 1 ? 'request needs' : 'requests need'} your action.</strong> ${count === 1 ? 'It is' : 'They are'} shown first.`, '●')
-    : '';
-  $('requests').innerHTML = `${summary ? `<div class="notice">${summary}</div>` : ''}${sortRequests(requests).map(render).join('')}`;
+  $('requests').innerHTML = sortRequests(requests).map(render).join('');
 }
 
 // ---------- New request form ----------
@@ -382,7 +382,7 @@ async function createRequest() {
     }),
   });
   closeForm();
-  flash = { id: created.id, kind: 'success', html: `<strong>Draft PR-${created.id} saved.</strong> Submit it for review when you are ready.` };
+  flash = { id: created.id, kind: 'success', html: `<strong>Draft PR-${created.id} saved.</strong> Not yet submitted.` };
   highlightId = created.id;
   await load();
   document.getElementById(`request-${created.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -392,14 +392,14 @@ async function createRequest() {
 
 function successMessage(action, request) {
   const messages = {
-    submit: `<strong>Submitted.</strong> ${esc(request.reviewer_name)} has been emailed to review it.`,
-    review: `<strong>Forwarded.</strong> ${esc(request.approver_name)} has been emailed for final approval.`,
-    approve: '<strong>Approved.</strong> Send it to procurement when you are ready.',
-    send: '<strong>Sent to procurement.</strong> The procurement team has been emailed.',
-    request_changes: `<strong>Sent back for revision.</strong> ${esc(request.requester_name)} has been emailed.`,
-    reject: `<strong>Request rejected.</strong> ${esc(request.requester_name)} has been emailed.`,
+    submit: `<strong>Submitted.</strong> ${esc(request.reviewer_name)} has been emailed.`,
+    review: `<strong>Forwarded.</strong> ${esc(request.approver_name)} has been emailed.`,
+    approve: '<strong>Approved.</strong>',
+    send: '<strong>Sent.</strong> The procurement team has been emailed.',
+    request_changes: `<strong>Revision requested.</strong> ${esc(request.requester_name)} has been emailed.`,
+    reject: `<strong>Rejected.</strong> ${esc(request.requester_name)} has been emailed.`,
     comment: 'Comment added.',
-    save_edit: `<strong>Changes saved.</strong> ${request.status === 'changes_requested' ? 'Resubmit' : 'Submit'} the request for review when you are ready.`,
+    save_edit: '<strong>Changes saved.</strong> Not yet submitted.',
   };
   return messages[action] || 'Done.';
 }
@@ -416,7 +416,7 @@ async function confirmComposer(id, panel) {
   const textarea = panel.querySelector('.composer-text');
   const text = textarea ? textarea.value.trim() : '';
   if (textarea && COMPOSERS[composer.action].required && !text) {
-    textarea.setCustomValidity('Please write something first.');
+    textarea.setCustomValidity('This cannot be empty.');
     textarea.reportValidity();
     textarea.addEventListener('input', () => textarea.setCustomValidity(''), { once: true });
     return;
@@ -456,7 +456,7 @@ function finish(id, action, updated) {
 }
 
 async function load({ quiet = false } = {}) {
-  if (!loaded && !quiet) $('requests').innerHTML = skeletons(2);
+  if (!loaded && !quiet) $('requests').innerHTML = loading();
   try {
     requests = await call(`/requests?work_package_id=${wp}`);
     loaded = true;
@@ -468,7 +468,7 @@ async function load({ quiet = false } = {}) {
     }
   } catch (error) {
     if (!loaded) $('requests').innerHTML = '';
-    showNotice(callout('error', `${esc(error.message)} <button type="button" class="secondary small" data-action="retry" style="margin-left:8px">Try again</button>`));
+    showNotice(callout('error', `${esc(error.message)} <button type="button" class="secondary small" data-action="retry" style="margin-left:8px">Retry</button>`));
   }
 }
 

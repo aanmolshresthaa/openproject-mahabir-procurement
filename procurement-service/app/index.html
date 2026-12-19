@@ -9,42 +9,40 @@
 <body><main>
   <header class="page-header">
     <div>
-      <div data-brand></div>
       <h1>Procurement requests</h1>
       <div class="muted" id="context"></div>
     </div>
     <div class="header-actions">
-      <button id="new-button" type="button" aria-expanded="false" aria-controls="form"><span aria-hidden="true">＋</span> New request</button>
+      <button id="new-button" type="button" aria-expanded="false" aria-controls="form">New request</button>
     </div>
   </header>
 
   <div id="notice" class="notice" aria-live="polite"></div>
 
   <form class="card" id="form" hidden novalidate>
-    <div class="request-head keep-row">
-      <div>
-        <h2>New procurement request</h2>
-        <div class="request-meta">Saved as a draft first. You can review it before submitting.</div>
-      </div>
-      <button type="button" class="ghost icon-only" id="close-form" aria-label="Close new request form">✕</button>
+    <div class="form-head">
+      <h2>New request</h2>
+      <button type="button" class="ghost icon-only" id="close-form" aria-label="Close new request form"><span data-icon="x"></span></button>
     </div>
 
-    <div class="form-section" style="margin-top:16px">
-      <h3>Approval route</h3>
-      <div class="form-grid">
-        <label>Reviewer<select id="reviewer" required></select><span class="hint">Checks the request and forwards it for approval.</span></label>
-        <label>Final approver<select id="approver" required></select><span class="hint">Gives final approval and sends it to procurement.</span></label>
+    <div class="card-body">
+      <div class="form-section">
+        <h3>Approval route</h3>
+        <div class="form-grid">
+          <label>Reviewer<select id="reviewer" required></select></label>
+          <label>Final approver<select id="approver" required></select></label>
+        </div>
+        <div class="hint warn" id="route-warning" hidden></div>
       </div>
-      <div class="hint warn" id="route-warning" hidden></div>
-    </div>
 
-    <div class="form-section">
-      <h3>Items</h3>
-      <div id="new-items"></div>
+      <div class="form-section">
+        <h3>Items</h3>
+        <div id="new-items"></div>
+      </div>
     </div>
 
     <div class="form-footer">
-      <span class="muted" style="font-size:13px">Amounts are estimates in NPR.</span>
+      <span class="muted small">Saved as a draft. Nothing is sent until you submit it.</span>
       <div class="header-actions">
         <button type="button" class="secondary" id="cancel-form">Cancel</button>
         <button type="submit" id="save">Save draft</button>

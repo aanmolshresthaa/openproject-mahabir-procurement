@@ -9,27 +9,27 @@
 <body><main>
   <header class="page-header">
     <div>
-      <div data-brand></div>
       <h1>Project procurements</h1>
-      <div class="muted" id="project-name">Loading project…</div>
+      <div class="muted" id="project-name">Loading…</div>
     </div>
     <div class="header-actions">
-      <button type="button" class="secondary" id="export" disabled><span aria-hidden="true">⇩</span> Export CSV</button>
+      <button type="button" class="secondary" id="export" disabled>Export CSV</button>
     </div>
   </header>
 
   <div id="error" aria-live="polite"></div>
 
-  <section class="tiles" aria-label="Summary">
-    <div class="tile"><span>Requests</span><strong id="request-count">—</strong><small id="request-sub">&nbsp;</small></div>
-    <div class="tile"><span>In progress</span><strong id="active-count">—</strong><small id="active-sub">&nbsp;</small></div>
-    <div class="tile"><span>Requested value</span><strong id="requested-total">—</strong><small>Estimated · excludes rejected</small></div>
-    <div class="tile"><span>Approved value</span><strong id="approved-total">—</strong><small>Approved or sent to procurement</small></div>
-  </section>
+  <dl class="summary" aria-label="Summary">
+    <div><dt>Requests</dt><dd><span id="request-count">–</span><small id="request-sub"></small></dd></div>
+    <div><dt>In progress</dt><dd><span id="active-count">–</span><small id="active-sub"></small></dd></div>
+    <div><dt>Requested</dt><dd><span id="requested-total">–</span><small>Estimated, excluding rejected</small></dd></div>
+    <div><dt>Approved</dt><dd><span id="approved-total">–</span><small>Approved or sent to procurement</small></dd></div>
+  </dl>
 
-  <section class="card">
+  <section>
     <div class="toolbar">
-      <div class="search"><input id="search" type="search" placeholder="Search by request, work package or person" aria-label="Search procurements"></div>
+      <div class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Search request, work package or person" aria-label="Search procurements"></div>
+      <span class="spacer"></span>
       <span class="result-count" id="result-count" aria-live="polite"></span>
     </div>
     <div class="filter-chips" id="status-chips" role="group" aria-label="Filter by status"></div>

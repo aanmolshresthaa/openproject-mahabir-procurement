@@ -1,6 +1,6 @@
 const {
-  esc, money, statusBadge, statusLabel, waitingOn, timeTag, fullDate, fetchJSON,
-  callout, emptyState, skeletons, STATUS_ORDER, TERMINAL,
+  esc, money, amount, icon, statusBadge, statusLabel, waitingOn, timeTag, fullDate, fetchJSON,
+  callout, emptyState, loading, STATUS_ORDER, TERMINAL,
 } = window.MSP;
 
 const pathMatch = location.pathname.match(/^\/projects\/([^/]+)\/procurements\/frame$/);
@@ -18,7 +18,7 @@ const COLUMNS = [
   { key: 'status', label: 'Status', value: (r) => STATUS_ORDER.indexOf(r.status) },
   { key: 'requester', label: 'Requester', value: (r) => r.requester_name.toLowerCase() },
   { key: 'waiting', label: 'Waiting on', value: (r) => (waitingOn(r)?.name || '~').toLowerCase() },
-  { key: 'total', label: 'Est. total', value: (r) => Number(r.total), num: true },
+  { key: 'total', label: 'Est. total (NPR)', value: (r) => Number(r.total), num: true },
   { key: 'updated', label: 'Updated', value: (r) => new Date(r.updated_at).getTime(), num: true },
 ];
 
@@ -58,22 +58,22 @@ function renderChips() {
 function headerCell(column) {
   const active = sort.key === column.key;
   const ariaSort = active ? ` aria-sort="${sort.dir === 'asc' ? 'ascending' : 'descending'}"` : '';
-  const arrow = active ? (sort.dir === 'asc' ? '▲' : '▼') : '↕';
-  return `<th class="${column.num ? 'num' : ''}"${ariaSort}><button type="button" data-sort="${column.key}">${esc(column.label)} <span class="arrow" aria-hidden="true">${arrow}</span></button></th>`;
+  const arrow = icon(active ? `sort-${sort.dir}` : 'sort', 12);
+  return `<th class="${column.num ? 'num' : ''}"${ariaSort}><button type="button" data-sort="${column.key}">${esc(column.label)}<span class="arrow">${arrow}</span></button></th>`;
 }
 
 function renderTable() {
   renderChips();
   const rows = visibleRequests();
-  $('result-count').textContent = requests.length ? `Showing ${rows.length} of ${requests.length}` : '';
+  $('result-count').textContent = requests.length ? `${rows.length} of ${requests.length}` : '';
 
   if (!requests.length) {
-    $('table').innerHTML = emptyState('📦', 'No procurement requests yet',
-      'Requests are raised from the Procurement tab of any work package in this project.');
+    $('table').innerHTML = emptyState('No procurement requests',
+      'Requests are raised from the Procurement tab of a work package in this project.');
     return;
   }
   if (!rows.length) {
-    $('table').innerHTML = emptyState('⌕', 'No requests match these filters', 'Try a different search or status.',
+    $('table').innerHTML = emptyState('No matching requests', 'Change the search or status filter.',
       '<button type="button" class="secondary" data-action="clear">Clear filters</button>');
     return;
   }
@@ -81,20 +81,20 @@ function renderTable() {
   const body = rows.map((request) => {
     const waiting = waitingOn(request);
     return `<tr>
-      <td><a class="wp-link" target="_top" href="${wpHref(request)}">PR-${request.id}</a>${request.revision > 1 ? `<div class="subtle" style="font-size:12px">Rev. ${request.revision}</div>` : ''}</td>
-      <td><a class="wp-link" target="_top" href="${wpHref(request)}">${esc(request.work_package_subject)}</a><div class="subtle" style="font-size:12px">#${request.openproject_work_package_id} · ${request.items.length} ${request.items.length === 1 ? 'item' : 'items'}</div></td>
+      <td><a class="wp-link" target="_top" href="${wpHref(request)}">PR-${request.id}</a>${request.revision > 1 ? `<div class="sub">Revision ${request.revision}</div>` : ''}</td>
+      <td>${esc(request.work_package_subject)}<div class="sub">#${request.openproject_work_package_id} · ${request.items.length} ${request.items.length === 1 ? 'item' : 'items'}</div></td>
       <td>${statusBadge(request.status)}</td>
       <td>${esc(request.requester_name)}</td>
-      <td>${waiting ? `${esc(waiting.name)}<div class="subtle" style="font-size:12px">${esc(waiting.role)}</div>` : '<span class="subtle">—</span>'}</td>
-      <td class="num"><strong>${money(request.total)}</strong></td>
-      <td class="num">${timeTag(request.updated_at)}</td>
+      <td>${waiting ? `${esc(waiting.name)}<div class="sub">${esc(waiting.role)}</div>` : ''}</td>
+      <td class="num">${amount(request.total)}</td>
+      <td class="num muted">${timeTag(request.updated_at)}</td>
     </tr>`;
   }).join('');
   const shownTotal = rows.reduce((sum, request) => sum + Number(request.total), 0);
   $('table').innerHTML = `<div class="table-wrap"><table class="data">
     <thead><tr>${COLUMNS.map(headerCell).join('')}</tr></thead>
     <tbody>${body}</tbody>
-    <tfoot><tr><td colspan="5" style="padding:11px 12px;font-weight:650;border-top:1px solid var(--border)">Total of shown requests</td><td class="num" style="padding:11px 12px;font-weight:700;border-top:1px solid var(--border)">${money(shownTotal)}</td><td style="border-top:1px solid var(--border)"></td></tr></tfoot>
+    <tfoot><tr><td colspan="5">Total, ${rows.length} ${rows.length === 1 ? 'request' : 'requests'}</td><td class="num">${amount(shownTotal)}</td><td></td></tr></tfoot>
   </table></div>`;
 }
 
@@ -105,9 +105,9 @@ function renderSummary() {
   const sent = requests.filter((request) => request.status === 'sent_to_procurement').length;
   $('project-name').textContent = projectName;
   $('request-count').textContent = requests.length;
-  $('request-sub').textContent = sent ? `${sent} sent to procurement` : '\u00a0';
+  $('request-sub').textContent = sent ? `${sent} sent to procurement` : '';
   $('active-count').textContent = active.length;
-  $('active-sub').textContent = awaitingApproval ? `${awaitingApproval} awaiting review or approval` : '\u00a0';
+  $('active-sub').textContent = awaitingApproval ? `${awaitingApproval} in review or approval` : '';
   $('requested-total').textContent = money(sum(requests.filter((request) => request.status !== 'rejected')));
   $('approved-total').textContent = money(sum(requests.filter((request) => ['approved', 'sent_to_procurement'].includes(request.status))));
   $('export').disabled = !requests.length;
@@ -132,7 +132,7 @@ function exportCsv() {
 }
 
 async function load() {
-  $('table').innerHTML = skeletons(3);
+  $('table').innerHTML = loading();
   try {
     if (!projectIdentifier) throw new Error('Could not identify this OpenProject project.');
     const base = `/projects/${encodeURIComponent(projectIdentifier)}/procurements`;

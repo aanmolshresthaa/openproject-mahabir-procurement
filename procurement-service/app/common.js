@@ -29,6 +29,24 @@
     return moneyFormat.format(Number.isFinite(number) ? number : 0);
   }
 
+  // Bare figure for table columns whose header already says NPR.
+  const amountFormat = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function amount(value) {
+    const number = Number(value);
+    return amountFormat.format(Number.isFinite(number) ? number : 0);
+  }
+
+  const ICONS = {
+    x: 'M4 4l8 8M12 4l-8 8',
+    search: 'M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM10.4 10.4L14 14',
+    'sort-asc': 'M4.5 9.5L8 6l3.5 3.5',
+    'sort-desc': 'M4.5 6.5L8 10l3.5-3.5',
+    sort: 'M5 6.5l3-3 3 3M5 9.5l3 3 3-3',
+  };
+  function icon(name, size = 16) {
+    return `<svg class="icon" viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${ICONS[name] || ''}"/></svg>`;
+  }
+
   function statusLabel(status) {
     return STATUS[status]?.label || String(status || '').replaceAll('_', ' ');
   }
@@ -70,7 +88,7 @@
       { label: 'Draft', who: request.requester_name },
       { label: 'Review', who: request.reviewer_name },
       { label: 'Final approval', who: request.approver_name },
-      { label: 'Procurement', who: 'Purchasing team' },
+      { label: 'Procurement', who: '' },
     ];
     const items = steps.map((item, index) => {
       let state = '';
@@ -78,9 +96,11 @@
       else if (index < step) state = 'done';
       else if (index === step) state = 'current';
       const current = state === 'current' || state === 'halted' ? ' aria-current="step"' : '';
-      return `<li class="${state}"${current}>${esc(item.label)}<small>${esc(item.who || '')}</small></li>`;
+      const spoken = { done: 'done', current: 'current', halted: 'rejected here' }[state];
+      return `<li class="${state}"${current}><b>${esc(item.label)}${spoken ? `<span class="visually-hidden"> (${spoken})</span>` : ''}</b><small>${esc(item.who || '')}</small></li>`;
     }).join('');
-    return `<ol class="stepper" aria-label="Approval progress">${items}</ol>`;
+    const complete = request.status === 'sent_to_procurement' ? ' complete' : '';
+    return `<ol class="stepper${complete}" aria-label="Approval route">${items}</ol>`;
   }
 
   function haltedStep(request) {
@@ -126,9 +146,9 @@
       }).join(' · ');
     }
     if (typeof detail === 'string' && detail.trim()) return detail;
-    if (status === 502) return 'The procurement service is temporarily unavailable. Please try again shortly.';
+    if (status === 502) return 'The procurement service is unavailable. Try again shortly.';
     if (status === 403) return 'You do not have permission to do that.';
-    return `Something went wrong (HTTP ${status}). Please try again.`;
+    return `The request failed (HTTP ${status}). Try again.`;
   }
 
   async function fetchJSON(url, options = {}) {
@@ -147,17 +167,16 @@
     return text ? JSON.parse(text) : null;
   }
 
-  function callout(kind, html, icon) {
-    const icons = { error: '⚠', success: '✓', warning: '!', attention: '●', info: 'ℹ' };
-    return `<div class="callout ${kind}" role="${kind === 'error' ? 'alert' : 'status'}"><span class="icon" aria-hidden="true">${icon || icons[kind] || 'ℹ'}</span><div>${html}</div></div>`;
+  function callout(kind, html) {
+    return `<div class="callout ${kind}" role="${kind === 'error' ? 'alert' : 'status'}">${html}</div>`;
   }
 
-  function emptyState(icon, title, body, actionHtml = '') {
-    return `<div class="empty"><div class="icon" aria-hidden="true">${icon}</div><h2>${esc(title)}</h2><p>${esc(body)}</p>${actionHtml}</div>`;
+  function emptyState(title, body, actionHtml = '') {
+    return `<div class="empty"><h2>${esc(title)}</h2><p>${esc(body)}</p>${actionHtml}</div>`;
   }
 
-  function skeletons(count = 2) {
-    return Array.from({ length: count }, () => '<div class="skeleton" aria-hidden="true"></div>').join('');
+  function loading() {
+    return '<p class="loading" role="status">Loading…</p>';
   }
 
   // Mark a button as busy for the duration of an async task.
@@ -190,17 +209,13 @@
     update();
   }
 
-  function brandHeader() {
-    return `<div class="brand"><span class="brand-mark" aria-hidden="true">MS</span>${esc(ORG_NAME)} · Procurement</div>`;
-  }
-
   window.MSP = {
     ORG_NAME, STATUS, STATUS_ORDER, TERMINAL,
-    esc, money, statusLabel, statusBadge, waitingOn, rolesOf, stepper,
+    esc, money, amount, icon, statusLabel, statusBadge, waitingOn, rolesOf, stepper,
     timeAgo, fullDate, timeTag, fetchJSON, readableError, callout, emptyState,
-    skeletons, withBusy, autoResizeFrame, brandHeader,
+    loading, withBusy, autoResizeFrame,
   };
 
-  document.querySelectorAll('[data-brand]').forEach((element) => { element.outerHTML = brandHeader(); });
+  document.querySelectorAll('[data-icon]').forEach((element) => { element.outerHTML = icon(element.dataset.icon); });
   autoResizeFrame();
 }());

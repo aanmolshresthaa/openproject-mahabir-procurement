@@ -1,20 +1,20 @@
 # frozen_string_literal: true
 
 module OpenProject
-  module MahabirProcurement
+  module MahavirProcurement
     class Engine < ::Rails::Engine
-      engine_name :openproject_mahabir_procurement
+      engine_name :openproject_mahavir_procurement
 
       include OpenProject::Plugins::ActsAsOpEngine
 
-      register "openproject-mahabir-procurement",
-               author_url: "https://mahabirinternational.com",
+      register "openproject-mahavir-procurement",
+               author_url: "https://mahavirshree.com",
                requires_openproject: ">= 17.0.0" do
         visible_to_logged_in_user = ->(*) { User.current.logged? }
 
-        project_module :mahabir_procurement do
-          permission :view_mahabir_procurement,
-                     { mahabir_procurement: %i[
+        project_module :mahavir_procurement do
+          permission :view_mahavir_procurement,
+                     { mahavir_procurement: %i[
                        show context notification_count project_index project_frame
                        project_context project_requests
                      ] },
@@ -23,8 +23,8 @@ module OpenProject
         end
 
         menu :project_menu,
-             :mahabir_project_procurements,
-             { controller: "/mahabir_procurement", action: "project_index" },
+             :mahavir_project_procurements,
+             { controller: "/mahavir_procurement", action: "project_index" },
              caption: "Procurements",
              after: :work_packages,
              icon: :package,
@@ -32,8 +32,8 @@ module OpenProject
              if: ->(project) { User.current.logged? && project.visible?(User.current) }
 
         menu :global_menu,
-             :mahabir_procurement_inbox,
-             { controller: "/mahabir_procurement", action: "inbox" },
+             :mahavir_procurement_inbox,
+             { controller: "/mahavir_procurement", action: "inbox" },
              caption: "Procurement",
              after: :my_page,
              icon: :package,
@@ -41,8 +41,8 @@ module OpenProject
              if: visible_to_logged_in_user
 
         menu :top_menu,
-             :mahabir_procurement_inbox,
-             { controller: "/mahabir_procurement", action: "inbox" },
+             :mahavir_procurement_inbox,
+             { controller: "/mahavir_procurement", action: "inbox" },
              caption: "Procurement",
              context: :my,
              after: :my_page,

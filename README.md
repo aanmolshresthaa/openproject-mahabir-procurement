@@ -1,4 +1,4 @@
-# Mahabir International procurement demo
+# Mahavir Shree International procurement demo
 
 This repository runs a pinned OpenProject demo and an isolated procurement
 database. Procurement code must never write to OpenProject's database.
@@ -43,3 +43,22 @@ Workflow email uses Action Mailer's synchronous `deliver_now` path. The local
 demo routes SMTP to Mailpit; production should point the OpenProject SMTP
 settings at the company's low-latency mail server. This path does not enqueue
 GoodJob records in the OpenProject database.
+
+## Upgrading a demo created before the Mahavir Shree International rename
+
+The plugin, its routes and its internal identifiers were renamed from
+`mahabir` to `mahavir` (for example `/mahavir_procurement/inbox` and the
+`openproject-mahavir-procurement` gem). Rebuild the OpenProject image with
+`docker compose up --build`.
+
+OpenProject stores two of these identifiers in its own database: the project
+module name and the role permission. On a demo database created before the
+rename, run this once as an administrator so projects keep the module enabled
+and roles keep the permission:
+
+```sql
+UPDATE enabled_modules SET name = 'mahavir_procurement' WHERE name = 'mahabir_procurement';
+UPDATE role_permissions SET permission = 'view_mahavir_procurement' WHERE permission = 'view_mahabir_procurement';
+```
+
+Procurement data in `procurement-db` is unaffected.

@@ -44,7 +44,7 @@ The external procurement application receives no OpenProject database credential
 
 A plugin executes inside OpenProject, whose process already has database write access. Therefore plugin read-only behavior is a code/test contract, not database-enforced isolation. A strict requirement that all custom code be technically incapable of writing needs a different integration boundary: an external application using constrained read access and a separately validated way to embed UI/session context. Compatibility and seamless login for that alternative must be investigated before choosing it.
 
-Tests should detect procurement code writing OpenProject records, but do not describe tests as a substitute for database access controls. This isolation choice needs agreement with Mahabir before finalizing the architecture.
+Tests should detect procurement code writing OpenProject records, but do not describe tests as a substitute for database access controls. This isolation choice needs agreement with Mahavir Shree International before finalizing the architecture.
 
 ## 4. Identity, access, and one request's journey
 
@@ -94,7 +94,7 @@ When rolling up a milestone or parent task, count each request exactly once acro
 
 ## 8. Deployment and failure boundaries
 
-Start with a Linux host and Docker Compose for the custom components, connecting to Mahabir's existing OpenProject deployment. Adapt integration packaging to their installation; verify the exact installed OpenProject version before changing images or plugin assets. Existing local 17.0.2 is a prototype baseline, not evidence of the client's version or a production security baseline.
+Start with a Linux host and Docker Compose for the custom components, connecting to Mahavir Shree International's existing OpenProject deployment. Adapt integration packaging to their installation; verify the exact installed OpenProject version before changing images or plugin assets. Existing local 17.0.2 is a prototype baseline, not evidence of the client's version or a production security baseline.
 
 Expose the HTTPS entry point only. Internal API, databases, attachment storage, and SMTP credentials remain private. Back up procurement PostgreSQL and files consistently, test restoration, and retain a rollback path for plugin releases. The existing OpenProject environment retains its own backup procedure.
 
@@ -113,6 +113,6 @@ Procurement unavailability should show a bounded error in its tab and leave ordi
 ## 10. Decisions to confirm next
 
 1. Is plugin-enforced read-only behavior acceptable, or must every custom component have database-enforced read-only access to OpenProject?
-2. What exact OpenProject version, edition, authentication, and installation method does Mahabir run?
+2. What exact OpenProject version, edition, authentication, and installation method does Mahavir Shree International run?
 3. Can the same person request/review/approve; who can view others' requests; who may reassign reviewers and recover orphaned requests?
 4. Does initial production retain synchronous email, and what retry/operational workflow is acceptable?

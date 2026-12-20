@@ -16,7 +16,7 @@ DATABASE_URL = os.environ["DATABASE_URL"]
 OPENPROJECT_ORIGIN = os.getenv("OPENPROJECT_ORIGIN", "http://localhost:8080")
 EMAIL_TO = os.getenv("PROCUREMENT_EMAIL_TO", "procurement@example.com")
 
-app = FastAPI(title="Mahabir Procurement", version="0.1.0")
+app = FastAPI(title="Mahavir Shree International Procurement", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[OPENPROJECT_ORIGIN],
@@ -318,52 +318,54 @@ def comment(request_id: int, payload: Action):
         return request_snapshot(cursor, request_id)
 
 
+APP_DIR = Path(__file__).parent
+NO_STORE = {"Cache-Control": "no-store"}
+
+
+def page(name: str) -> HTMLResponse:
+    return HTMLResponse((APP_DIR / name).read_text(), headers=NO_STORE)
+
+
+def asset(name: str, media_type: str) -> Response:
+    return Response((APP_DIR / name).read_text(), media_type=media_type, headers=NO_STORE)
+
+
 @app.get("/", response_class=HTMLResponse)
 def index():
-    return HTMLResponse(
-        (Path(__file__).with_name("index.html")).read_text(),
-        headers={"Cache-Control": "no-store"},
-    )
-
-
-@app.get("/api/ui-javascript")
-def ui_javascript():
-    return Response(
-        (Path(__file__).with_name("ui.js")).read_text(),
-        media_type="application/javascript",
-        headers={"Cache-Control": "no-store"},
-    )
+    return page("index.html")
 
 
 @app.get("/inbox", response_class=HTMLResponse)
 def inbox():
-    return HTMLResponse(
-        (Path(__file__).with_name("inbox.html")).read_text(),
-        headers={"Cache-Control": "no-store"},
-    )
+    return page("inbox.html")
 
 
 @app.get("/project", response_class=HTMLResponse)
 def project():
-    return HTMLResponse(
-        (Path(__file__).with_name("project.html")).read_text(),
-        headers={"Cache-Control": "no-store"},
-    )
+    return page("project.html")
+
+
+# Assets are served under /api so the OpenProject proxy route reaches them.
+@app.get("/api/styles-css")
+def styles_css():
+    return asset("styles.css", "text/css")
+
+
+@app.get("/api/common-javascript")
+def common_javascript():
+    return asset("common.js", "application/javascript")
+
+
+@app.get("/api/ui-javascript")
+def ui_javascript():
+    return asset("ui.js", "application/javascript")
 
 
 @app.get("/api/inbox-javascript")
 def inbox_javascript():
-    return Response(
-        (Path(__file__).with_name("inbox.js")).read_text(),
-        media_type="application/javascript",
-        headers={"Cache-Control": "no-store"},
-    )
+    return asset("inbox.js", "application/javascript")
 
 
 @app.get("/api/project-javascript")
 def project_javascript():
-    return Response(
-        (Path(__file__).with_name("project.js")).read_text(),
-        media_type="application/javascript",
-        headers={"Cache-Control": "no-store"},
-    )
+    return asset("project.js", "application/javascript")

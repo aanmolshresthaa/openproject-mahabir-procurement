@@ -57,7 +57,7 @@ services:
       SMTP_PORT: "1025"
       SMTP_AUTHENTICATION: none
       SMTP_ENABLE_STARTTLS_AUTO: "false"
-      OPENPROJECT_MAIL__FROM: notifications@mahabir.demo
+      OPENPROJECT_MAIL__FROM: notifications@mahavirshree.demo
       PROCUREMENT_SERVICE_URL: http://procurement:8090
       PROCUREMENT_EMAIL_TO: ${PROCUREMENT_EMAIL_TO}
     ports:
@@ -65,7 +65,7 @@ services:
     volumes:
       - openproject-assets:/var/openproject/assets
       - ./Gemfile.plugins:/app/Gemfile.plugins:ro
-      - ./plugins/openproject-mahabir-procurement:/app/vendor/plugins/openproject-mahabir-procurement:ro
+      - ./plugins/openproject-mahavir-procurement:/app/vendor/plugins/openproject-mahavir-procurement:ro
 
   procurement:
     build:

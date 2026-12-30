@@ -392,12 +392,12 @@ async function createRequest() {
 
 function successMessage(action, request) {
   const messages = {
-    submit: `<strong>Submitted.</strong> ${esc(request.reviewer_name)} has been emailed.`,
-    review: `<strong>Forwarded.</strong> ${esc(request.approver_name)} has been emailed.`,
+    submit: `<strong>Submitted.</strong> ${esc(request.reviewer_name)} is the next reviewer.`,
+    review: `<strong>Forwarded.</strong> ${esc(request.approver_name)} is the final approver.`,
     approve: '<strong>Approved.</strong>',
-    send: '<strong>Sent.</strong> The procurement team has been emailed.',
-    request_changes: `<strong>Revision requested.</strong> ${esc(request.requester_name)} has been emailed.`,
-    reject: `<strong>Rejected.</strong> ${esc(request.requester_name)} has been emailed.`,
+    send: '<strong>Handoff recorded.</strong> Confirm receipt with procurement.',
+    request_changes: '<strong>Changes requested.</strong>',
+    reject: '<strong>Request rejected.</strong>',
     comment: 'Comment added.',
     save_edit: '<strong>Changes saved.</strong> Not yet submitted.',
   };

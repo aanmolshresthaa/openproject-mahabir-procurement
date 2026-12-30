@@ -5,20 +5,19 @@ import { CurrentUserService } from 'core-app/core/current-user/current-user.serv
 import { PathHelperService } from 'core-app/core/path-helper/path-helper.service';
 import { BehaviorSubject, Observable, catchError, combineLatest, distinctUntilChanged, expand, fromEvent, map, of, shareReplay, startWith, switchMap, timeout, timer } from 'rxjs';
 
+import type { ProcurementSummary } from './procurement-summary';
+
 export type InboxBucket = 'action'|'waiting';
 export type InboxAction = 'submit'|'revise'|'review'|'approve'|'handoff';
 
-interface InboxRequest {
-  id:number;
-  title:string|null;
-  status:string;
-  work_package_id:number;
-  work_package_subject:string;
-  work_package_url:string;
+interface InboxRequest extends ProcurementSummary {
   action:InboxAction|null;
 }
 
 interface InboxPage {
+  projects:{ id:number; name:string }[];
+  total:string;
+  unpriced:number;
   action_count:number;
   waiting_count:number;
   requests:InboxRequest[];
@@ -26,6 +25,8 @@ interface InboxPage {
 }
 
 interface InboxSelection {
+  query:string;
+  projectId:string;
   bucket:InboxBucket;
   beforeId:number|null;
 }
@@ -59,6 +60,8 @@ export class ProcurementInboxService {
       let params = new HttpParams();
       if (view) {
         params = params.set('bucket', view.selection.bucket);
+        if (view.selection.query) params = params.set('q', view.selection.query);
+        if (view.selection.projectId) params = params.set('project_id', view.selection.projectId);
         if (view.selection.beforeId !== null) params = params.set('before_id', view.selection.beforeId);
       } else {
         params = params.set('counts_only', 1);

@@ -1,3 +1,4 @@
+import { estimate, npr } from './procurement-money';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, Input, OnChanges, Output, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -23,6 +24,12 @@ interface SubmittedRevision {
   styleUrls: ['./procurement-review.component.css'],
 })
 export class ProcurementRevisionComponent implements OnChanges {
+  readonly npr = npr;
+
+  lineAmount(item:ProcurementDraft['items'][number]):string|null {
+    return estimate([item]);
+  }
+
   @Input({ required: true }) requestId!:number;
   @Input({ required: true }) revisionNumber!:number;
   @Output() readonly closed = new EventEmitter<void>();

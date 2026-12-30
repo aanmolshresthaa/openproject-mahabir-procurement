@@ -1,6 +1,24 @@
 <section aria-label="Procurement inbox">
+  <div class="procurement-inbox--controls">
+    <input type="search" #search [value]="query" maxlength="125" placeholder="Search project, request, work package or person"
+           aria-label="Search procurement inbox" (keydown.enter)="filter(search.value, projectId)"
+           (search)="filter(search.value, projectId)">
+    <button class="button" type="button" (click)="filter(search.value, projectId)">Search</button>
+    <button class="button" type="button" (click)="loadPage(beforeId)">Refresh</button>
+    @if (query || projectId) {
+      <button class="button" type="button" (click)="search.value = ''; filter('', '')">Clear filters</button>
+    }
+  </div>
   @if (state$ | async; as state) {
     <div class="procurement-inbox--controls" role="group" aria-label="Procurement inbox sections">
+      @if (state.state === 'ready' && (state.page.projects.length > 1 || projectId)) {
+        <select aria-label="Filter by project" (change)="filter(search.value, $any($event.target).value)">
+          <option value="" [selected]="!projectId">All projects</option>
+          @for (project of state.page.projects; track project.id) {
+            <option [value]="project.id" [selected]="project.id.toString() === projectId">{{ project.name }}</option>
+          }
+        </select>
+      }
       <button class="button" type="button" [attr.aria-pressed]="bucket === 'action'" (click)="selectBucket('action')">
         Action required @if (state.state === 'ready') { ({{ state.page.action_count }}) }
       </button>
@@ -15,18 +33,33 @@
       <p role="alert">Your procurement inbox couldn’t be loaded.</p>
       <button class="button" type="button" (click)="loadPage(beforeId)">Try again</button>
     } @else if (state.state === 'ready') {
-      @if (state.page.requests.length === 0) {
+      @if (state.page.requests.length === 0 && (query || projectId)) {
+        <p role="status">No matches in this section. Change your filters or switch sections.</p>
+      } @else if (state.page.requests.length === 0) {
         <p role="status">
           {{ bucket === 'action' ? 'No procurement requests need your action.' : 'No procurement requests are waiting.' }}
         </p>
       } @else {
+        <p aria-live="polite">
+          <strong>{{ bucket === 'action' ? 'Needs your action' : 'Waiting on others' }}</strong>
+          · {{ bucket === 'action' ? state.page.action_count : state.page.waiting_count }} requests
+          @if (state.page.unpriced < (bucket === 'action' ? state.page.action_count : state.page.waiting_count)) {
+            · {{ npr(state.page.total) }} estimated
+          }
+          @if (state.page.unpriced) { · {{ state.page.unpriced }} without a complete rate }
+        </p>
         <ul class="procurement-inbox--list">
           @for (request of state.page.requests; track request.id) {
-            <li mahabirProcurementRequestRow [request]="request">
+            <li mahabirProcurementRequestRow [request]="request" [heading]="request.project_name + ' — ' + request.description">
               <div procurementRequestContext>
                 Work package #{{ request.work_package_id }} · {{ request.work_package_subject }}
+                <div class="procurement-inbox--context">
+                  Requested by {{ request.requester }} · {{ request.item_count }} {{ request.item_count === 1 ? 'item' : 'items' }}
+                  @if (request.estimated_total !== null) { · <strong>{{ npr(request.estimated_total) }}</strong> }
+                  @if (request.waiting_on) { · Waiting on {{ request.waiting_on }} }
+                </div>
               </div>
-              <a class="button" [href]="request.work_package_url" data-turbo="false">
+              <a class="button" [class.-primary]="request.action !== null" [href]="request.work_package_url" data-turbo="false">
                 {{ request.action ? actionLabels[request.action] : 'View request' }}
               </a>
             </li>

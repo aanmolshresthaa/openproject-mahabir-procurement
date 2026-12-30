@@ -19,6 +19,19 @@
         <span class="procurement-review--status">{{ statusLabel(detail.status) }}</span>
       </p>
 
+      <ol class="procurement-review--stages" aria-label="Approval route">
+        <li data-step="done">Submitted</li>
+        @for (stage of progress(); track stage.id) {
+          <li [attr.data-step]="stage.total > 0 && stage.approved === stage.total ? 'done' : detail.stage === stage.id ? 'current' : null"
+              [attr.aria-current]="detail.stage === stage.id ? 'step' : null">
+            {{ stage.label }} · {{ stage.approved }}/{{ stage.total }}
+          </li>
+        }
+        <li [attr.data-step]="detail.status === 'sent' ? 'done' : detail.status === 'approved' ? 'current' : null">
+          Procurement
+        </li>
+      </ol>
+
       @if (detail.handoff_state; as state) {
         <p class="procurement-review--handoff-status" [attr.data-state]="state" role="status">
           <strong>{{ handoffLabels[state] }}</strong>
@@ -30,32 +43,24 @@
       }
 
       <h4>Submitted items</h4>
-      <ul class="procurement-review--items">
-        @for (item of detail.items; track $index) {
-          <li>
-            <strong>{{ item.description }}</strong>
-            <div>
-              {{ item.quantity }} {{ item.unit }}
-              @if (item.estimated_unit_rate !== null) {
-                · Estimated rate {{ item.estimated_unit_rate }}
-              }
-            </div>
-            @if (item.note) {
-              <div class="procurement-review--note">{{ item.note }}</div>
-            }
-          </li>
-        }
-      </ul>
+      <div class="procurement-review--table">
+      <table>
+        <thead><tr><th>Description</th><th>Quantity</th><th>Rate (NPR)</th><th>Amount (NPR)</th></tr></thead>
+        <tbody>
+          @for (item of detail.items; track $index) {
+            <tr>
+              <td>{{ item.description }} @if (item.note) { <div class="procurement-review--note">{{ item.note }}</div> }</td>
+              <td>{{ item.quantity }} {{ item.unit }}</td>
+              <td>{{ npr(item.estimated_unit_rate).replace('NPR ', '') }}</td>
+              <td>{{ npr(lineAmount(item)).replace('NPR ', '') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
       @if (detail.estimated_total !== null) {
-        <p>Estimated total: <strong>{{ detail.estimated_total }}</strong></p>
+        <p>Estimated total: <strong>{{ npr(detail.estimated_total) }}</strong></p>
       }
-
-      <h4>Approval progress</h4>
-      <ul class="procurement-review--progress">
-        @for (stage of progress(); track stage.id) {
-          <li>{{ stage.label }}: {{ stage.approved }} of {{ stage.total }} approved</li>
-        }
-      </ul>
 
       @for (decision of explanations(); track decision.stage + ':' + decision.user_id) {
         <p class="procurement-review--note">

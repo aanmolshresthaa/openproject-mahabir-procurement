@@ -114,7 +114,11 @@ function renderSummary() {
 }
 
 function exportCsv() {
-  const cell = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+  const cell = (value) => {
+    const raw = String(value ?? '');
+    const safe = /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(raw) ? "'" + raw : raw;
+    return '"' + safe.replaceAll('"', '""') + '"';
+  };
   const header = ['Request', 'Work package ID', 'Work package', 'Status', 'Revision', 'Requester', 'Reviewer', 'Final approver', 'Waiting on', 'Items', 'Estimated total (NPR)', 'Created', 'Updated'];
   const lines = visibleRequests().map((request) => [
     `PR-${request.id}`, request.openproject_work_package_id, request.work_package_subject, statusLabel(request.status),

@@ -66,8 +66,12 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(len(reviewer), 6)
         self.assertEqual(len(approver), 6)
         self.assertEqual(self.entries(OUTSIDER), [])
-        self.assertEqual(next(row for row in reviewer if row["id"] == returned), {
+        returned_row = next(row for row in reviewer if row["id"] == returned)
+        self.assertTrue(returned_row["updated_at"])
+        self.assertEqual({k: v for k, v in returned_row.items() if k != "updated_at"}, {
             "id": returned, "project_id": 1, "work_package_id": 41, "title": "Revision 1",
+            "description": "Revision 1", "revision": 1, "requester_user_id": REQUESTER, "item_count": 0,
+            "estimated_total": None, "pending_ids": [],
             "status": "changes_requested", "relation": "assignee", "bucket": "waiting", "action": None,
         })
         self.assertTrue(all(row["relation"] == "requester" for row in requester))
@@ -81,10 +85,26 @@ class InboxTests(unittest.TestCase):
 
         self.assertEqual(self.entries(REVIEWER), [])
         self.assertEqual(self.entries(APPROVER), [])
-        self.assertEqual(self.entries(OUTSIDER), [{
+        visible = self.entries(OUTSIDER)
+        self.assertEqual([{k: v for k, v in row.items() if k != "updated_at"} for row in visible], [{
             "id": request_id, "project_id": 1, "work_package_id": 41, "title": "Revision 2",
+            "description": "Revision 2", "revision": 2, "requester_user_id": REQUESTER, "item_count": 0,
+            "estimated_total": None, "pending_ids": [OUTSIDER],
             "status": "in_review", "relation": "assignee", "bucket": "action", "action": "review",
         }])
+
+    def test_project_register_hides_other_drafts_and_uses_submitted_snapshot(self):
+        from app.inbox import list_project_requests
+
+        mine = self.create_request("draft", project_id=REQUESTER)
+        self.create_request("draft", actor=OUTSIDER, project_id=REQUESTER)
+        submitted = self.create_submitted("changes_requested", reviewer_outcome="changes_requested",
+                                          project_id=REQUESTER)
+        self.create_submitted("in_review", project_id=OUTSIDER)
+        page = list_project_requests(self.db, REQUESTER, REQUESTER, None)
+        self.assertEqual([row["id"] for row in page["requests"]], [submitted, mine])
+        self.assertEqual(page["requests"][0]["description"], "Revision 1")
+        self.assertEqual(page["requests"][1]["description"], "Mutable title")
 
     def test_cursor_is_signed_and_paginates_without_duplicates(self):
         first = self.create_request("draft")
@@ -110,15 +130,15 @@ class InboxTests(unittest.TestCase):
         mismatched = self.client.get(f"{PATH}?before_id={third}", headers=self.headers(REQUESTER, cursor))
         self.assertEqual(mismatched.status_code, 401)
 
-    def create_request(self, status, actor=REQUESTER):
+    def create_request(self, status, actor=REQUESTER, project_id=1):
         return self.db.execute("""
             INSERT INTO procurement_requests
                 (openproject_project_id, openproject_work_package_id, requester_user_id, title, status)
-            VALUES (1, 41, %s, 'Mutable title', %s) RETURNING id
-        """, (actor, status)).fetchone()["id"]
+            VALUES (%s, 41, %s, 'Mutable title', %s) RETURNING id
+        """, (project_id, actor, status)).fetchone()["id"]
 
-    def create_submitted(self, status, reviewer_outcome=None, approver_outcome=None):
-        request_id = self.create_request(status)
+    def create_submitted(self, status, reviewer_outcome=None, approver_outcome=None, project_id=1):
+        request_id = self.create_request(status, project_id=project_id)
         assignments = [
             (REVIEWER, "reviewer", reviewer_outcome), (APPROVER, "final_approver", approver_outcome),
         ]

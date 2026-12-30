@@ -1,3 +1,4 @@
+import { estimate, npr } from './procurement-money';
 import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, HostListener, Input, OnChanges, Output, computed, inject, signal } from '@angular/core';
@@ -76,7 +77,13 @@ export class ProcurementDraftFormComponent implements OnChanges {
   readonly busy = computed(() => this.saving() || this.submitting() || this.attachmentBusy());
   readonly conflict = signal(false);
   readonly error = signal<string|null>(null);
-  readonly estimatedTotal = signal<string|null|undefined>(undefined);
+
+  readonly npr = npr;
+
+  estimateLine(item:{ quantity:string; estimated_unit_rate:string }):string|null {
+    return estimate([item]);
+  }
+
   readonly maxItems = 100;
   readonly maxAssignments = 50;
   readonly reviewers = signal<DraftAssignment[]>([]);
@@ -99,7 +106,7 @@ export class ProcurementDraftFormComponent implements OnChanges {
     this.savedNotice.set(false);
     this.changeRequest.set(undefined);
     this.returnedForChanges.set(false);
-    this.estimatedTotal.set(undefined);
+
     this.replaceFields(null);
     this.initialBody = JSON.stringify(this.draftPayload());
     this.load();
@@ -149,6 +156,10 @@ export class ProcurementDraftFormComponent implements OnChanges {
 
   private hasUnsavedChanges():boolean {
     return this.pendingAttachment() || JSON.stringify(this.draftPayload()) !== (this.savedBody ?? this.initialBody);
+  }
+
+  liveEstimate():string|null {
+    return estimate(this.form.controls.items.getRawValue());
   }
 
   addItem():void {
@@ -342,7 +353,7 @@ export class ProcurementDraftFormComponent implements OnChanges {
     this.returnedForChanges.set(draft.status === 'changes_requested');
     if (draft.status !== 'changes_requested' || draft.change_request) this.changeRequest.set(draft.change_request);
     this.lockVersion = draft.lock_version;
-    this.estimatedTotal.set(draft.estimated_total);
+
     this.retry = null;
     this.replaceFields(draft);
     this.savedBody = JSON.stringify(this.draftPayload());

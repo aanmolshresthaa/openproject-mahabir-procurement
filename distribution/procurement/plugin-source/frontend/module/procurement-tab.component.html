@@ -23,7 +23,10 @@
         <p role="alert">Procurement requests couldn’t be loaded.</p>
         <button class="button" type="button" (click)="loadPage(view.beforeId)">Try again</button>
       } @else {
-        <button class="button" type="button" (click)="openDraft(null)">New request</button>
+        <div class="procurement-requests--pages">
+          <button class="button -primary" type="button" (click)="openDraft(null)">New request</button>
+          <button class="button" type="button" (click)="loadPage(view.beforeId)">Refresh</button>
+        </div>
         @let currentUser = currentUser$ | async;
         @if (view.page.requests.length === 0) {
           <p role="status">No procurement requests to show.</p>
@@ -31,6 +34,7 @@
           <ul class="procurement-requests--list">
             @for (request of view.page.requests; track request.id) {
               <li mahabirProcurementRequestRow [request]="request">
+                <span procurementRequestContext>{{ nextStep[request.status] || '' }}</span>
                 @if (request.status !== 'draft') {
                   <button class="button" type="button" (click)="openReview(request.id)">View request</button>
                 }

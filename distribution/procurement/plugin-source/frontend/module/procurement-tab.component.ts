@@ -40,6 +40,13 @@ export class ProcurementTabComponent implements TabComponent {
   private readonly pageCursor$ = new Subject<number|null>();
   private currentWorkPackage!:WorkPackageResource;
   private inboxRequestId:number|null = null;
+  readonly nextStep:Record<string, string> = {
+    draft: 'With requester',
+    changes_requested: 'Awaiting revision from requester',
+    in_review: 'Waiting for reviewers',
+    reviewed: 'Waiting for final approvers',
+    approved: 'View procurement handoff status',
+  };
   readonly currentUser$ = inject(CurrentUserService).user$;
   activeDraft:{ requestId:number|null }|null = null;
   activeReview:number|null = null;

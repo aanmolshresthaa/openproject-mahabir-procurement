@@ -15,22 +15,6 @@
   border-inline-start-color: var(--borderColor-attention-emphasis, currentColor);
 }
 
-.procurement-review--items {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.procurement-review--items li {
-  border-bottom: 1px solid var(--borderColor-default, currentColor);
-  overflow-wrap: anywhere;
-  padding: 0.5rem 0;
-}
-
-.procurement-review--progress {
-  padding-inline-start: 1.25rem;
-}
-
 .procurement-review--note {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -48,3 +32,15 @@
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+
+.procurement-review--table { overflow:auto; }
+.procurement-review--table table { width:100%; border-collapse:collapse; }
+.procurement-review--table td, .procurement-review--table th {
+  border-bottom:1px solid var(--borderColor-default); text-align:right; padding:.55rem; white-space:nowrap;
+  font-variant-numeric:tabular-nums; vertical-align:top;
+}
+.procurement-review--table :is(th,td):first-child { text-align:left; white-space:normal; overflow-wrap:anywhere; min-width:12rem; }
+.procurement-review--stages { list-style:none; display:flex; flex-wrap:wrap; padding:0; gap:.5rem; margin:1rem 0; }
+.procurement-review--stages li { flex:1 1 9rem; padding:.5rem 0; border-top:3px solid var(--borderColor-default); }
+.procurement-review--stages [data-step="done"] { border-color:var(--borderColor-success-emphasis, #238636); }
+.procurement-review--stages [data-step="current"] { border-color:var(--borderColor-accent-emphasis, #1a67a3); font-weight:600; }

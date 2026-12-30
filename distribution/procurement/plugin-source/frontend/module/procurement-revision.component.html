@@ -12,24 +12,23 @@
   }
   @if (revision(); as detail) {
     <p><strong>{{ detail.title || 'Untitled request' }}</strong></p>
-    <ul class="procurement-review--items">
-      @for (item of detail.items; track $index) {
-        <li>
-          <strong>{{ item.description }}</strong>
-          <div>
-            {{ item.quantity }} {{ item.unit }}
-            @if (item.estimated_unit_rate !== null) {
-              · Estimated rate {{ item.estimated_unit_rate }}
-            }
-          </div>
-          @if (item.note) {
-            <div class="procurement-review--note">{{ item.note }}</div>
+    <div class="procurement-review--table">
+      <table>
+        <thead><tr><th>Description</th><th>Quantity</th><th>Rate (NPR)</th><th>Amount (NPR)</th></tr></thead>
+        <tbody>
+          @for (item of detail.items; track $index) {
+            <tr>
+              <td>{{ item.description }} @if (item.note) { <div class="procurement-review--note">{{ item.note }}</div> }</td>
+              <td>{{ item.quantity }} {{ item.unit }}</td>
+              <td>{{ npr(item.estimated_unit_rate).replace('NPR ', '') }}</td>
+              <td>{{ npr(lineAmount(item)).replace('NPR ', '') }}</td>
+            </tr>
           }
-        </li>
-      }
-    </ul>
+        </tbody>
+      </table>
+    </div>
     @if (detail.estimated_total !== null) {
-      <p>Estimated total: <strong>{{ detail.estimated_total }}</strong></p>
+      <p>Estimated total: <strong>{{ npr(detail.estimated_total) }}</strong></p>
     }
     <mahabir-procurement-attachments [requestId]="detail.id" [revision]="detail.revision_number" />
   }

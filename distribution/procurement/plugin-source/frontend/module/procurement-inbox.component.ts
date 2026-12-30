@@ -1,6 +1,7 @@
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { InboxAction, InboxBucket, ProcurementInboxService } from './procurement-inbox.service';
+import { npr } from './procurement-money';
 import { ProcurementRequestRowComponent } from './procurement-request-row.component';
 
 @Component({
@@ -15,6 +16,9 @@ export class ProcurementInboxComponent implements OnInit, OnDestroy {
   private readonly inbox = inject(ProcurementInboxService);
   private readonly pageOwner = {};
   readonly state$ = this.inbox.state$;
+  readonly npr = npr;
+  query = '';
+  projectId = '';
   bucket:InboxBucket = 'action';
   beforeId:number|null = null;
   readonly actionLabels:Record<InboxAction, string> = {
@@ -33,6 +37,12 @@ export class ProcurementInboxComponent implements OnInit, OnDestroy {
     this.inbox.closePage(this.pageOwner);
   }
 
+  filter(query:string, projectId:string):void {
+    this.query = query.trim();
+    this.projectId = projectId;
+    this.loadPage(null);
+  }
+
   selectBucket(bucket:InboxBucket):void {
     this.bucket = bucket;
     this.loadPage(null);
@@ -40,6 +50,6 @@ export class ProcurementInboxComponent implements OnInit, OnDestroy {
 
   loadPage(beforeId:number|null):void {
     this.beforeId = beforeId;
-    this.inbox.showPage(this.pageOwner, { bucket: this.bucket, beforeId });
+    this.inbox.showPage(this.pageOwner, { bucket: this.bucket, beforeId, query: this.query, projectId: this.projectId });
   }
 }

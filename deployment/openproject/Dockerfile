@@ -2,23 +2,12 @@
 ARG OPENPROJECT_VERSION=18.0.2
 FROM openproject/openproject:${OPENPROJECT_VERSION} AS plugin
 
-ARG PROCUREMENT_PLUGIN_VERSION=0.0.1
-ARG PROCUREMENT_PLUGIN_SHA256
-
+# QA builds use the OpenProject 18 source from this branch.
+COPY --chown=$APP_USER:$APP_USER distribution/procurement/plugin-source/ /app/vendor/plugins/openproject-mahabir-procurement/
 RUN set -eu; \
-    test -n "${PROCUREMENT_PLUGIN_SHA256}"; \
-    gem_name="openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION}.gem"; \
-    curl -fsSL "https://github.com/aanmolshresthaa/openproject-mahabir-procurement/releases/download/v${PROCUREMENT_PLUGIN_VERSION}/${gem_name}" -o "/tmp/${gem_name}"; \
-    printf '%s  %s\n' "${PROCUREMENT_PLUGIN_SHA256}" "/tmp/${gem_name}" | sha256sum -c -; \
-    mkdir -p /app/vendor/plugins; \
-    gem unpack "/tmp/${gem_name}" --target /app/vendor/plugins; \
-    gem unpack "/tmp/${gem_name}" --spec --target /app/vendor/plugins; \
-    mv "/app/vendor/plugins/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION}" /app/vendor/plugins/openproject-mahabir-procurement; \
-    mv "/app/vendor/plugins/openproject-mahabir-procurement-${PROCUREMENT_PLUGIN_VERSION}.gemspec" /app/vendor/plugins/openproject-mahabir-procurement/openproject-mahabir-procurement.gemspec; \
     printf '%s\n' 'group :opf_plugins do' \
-      "  gem \"openproject-mahabir-procurement\", \"= ${PROCUREMENT_PLUGIN_VERSION}\", path: \"/app/vendor/plugins/openproject-mahabir-procurement\", require: \"open_project/mahabir_procurement\"" \
-      'end' > /app/Gemfile.plugins; \
-    rm "/tmp/${gem_name}"
+      "  gem \"openproject-mahabir-procurement\", path: \"/app/vendor/plugins/openproject-mahabir-procurement\", require: \"open_project/mahabir_procurement\"" \
+      'end' > /app/Gemfile.plugins
 
 RUN bundle config unset deployment \
  && bundle install \

@@ -14,3 +14,19 @@
   margin: 0;
   padding: 0;
 }
+
+.procurement-inbox--controls input, .procurement-inbox--controls select {
+  min-inline-size: min(100%, 12rem);
+  max-inline-size: 100%;
+  padding: .4rem .65rem;
+  color: inherit;
+  background: var(--bgColor-default);
+  border: 1px solid var(--borderColor-default);
+  border-radius: 4px;
+}
+.procurement-inbox--controls input { flex: 1; }
+.procurement-inbox--controls [aria-pressed="true"] {
+  background: var(--bgColor-accent-muted);
+  color: var(--fgColor-accent);
+}
+.procurement-inbox--context { font-size: .9rem; color: var(--fgColor-muted); margin-top: .25rem; }

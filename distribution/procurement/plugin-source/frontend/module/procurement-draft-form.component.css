@@ -71,3 +71,21 @@
 .draft-form--muted {
   color: var(--fgColor-muted, currentColor);
 }
+
+.draft-form--item-footer, .draft-form--estimate {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem;
+  font-variant-numeric:tabular-nums;
+}
+.draft-form--estimate {
+  padding:1rem; margin-block:1rem; background:var(--bgColor-muted);
+  border-radius:6px; border:1px solid var(--borderColor-default);
+}
+.draft-form--estimate strong { font-size:1.15rem; margin-inline-start:.4rem; }
+.draft-form--item { border-radius:6px; }
+.draft-form--item legend { font-weight:600; }
+.draft-form--field input, .draft-form--field textarea { padding:.4rem .6rem; border-radius:4px; }
+.draft-form--field input[inputmode="decimal"] { text-align:right; font-variant-numeric:tabular-nums; }
+@media (min-width:56rem) {
+  .draft-form--item-grid { grid-template-columns:minmax(14rem, 3fr) repeat(2, minmax(6rem, 1fr)) minmax(9rem, 1.3fr); }
+  .draft-form--item-grid .draft-form--field:first-child { grid-column:auto; }
+}

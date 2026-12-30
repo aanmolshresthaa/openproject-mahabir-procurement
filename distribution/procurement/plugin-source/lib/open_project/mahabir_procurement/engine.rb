@@ -13,6 +13,16 @@ module OpenProject
         inbox_route = { controller: "/open_project/mahabir_procurement/inbox", action: "show" }
         visible_to_logged_in_user = ->(_project) { User.current.logged? }
 
+        menu :project_menu,
+             :mahabir_procurement_register,
+             { controller: "/open_project/mahabir_procurement/register", action: "show" },
+             param: :project_id,
+             caption: "Procurements",
+             after: :work_packages,
+             icon: :package,
+             skip_permissions_check: true,
+             if: ->(project) { project && User.current.logged? && User.current.allowed_in_project?(:view_work_packages, project) }
+
         menu :global_menu,
              :mahabir_procurement_inbox,
              inbox_route,

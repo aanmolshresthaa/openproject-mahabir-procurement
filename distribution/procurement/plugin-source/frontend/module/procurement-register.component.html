@@ -1,0 +1,67 @@
+<section aria-label="Project procurements">
+  <div class="register-head">
+    <h2>{{ projectName }} — Procurements</h2>
+    <button type="button" class="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
+    <button type="button" class="button" [disabled]="!visible().length" (click)="exportCsv()">Export CSV</button>
+  </div>
+  @if (state() === 'loading') {
+    <p role="status">Loading project requests…</p>
+  } @else if (state() === 'error') {
+    <p role="alert">Project requests couldn’t be loaded. Refresh to try again.</p>
+  } @else if (rows().length === 0) {
+    <p role="status">No visible procurement requests for this project.</p>
+  } @else {
+    <div class="register-tools">
+      <input type="search" aria-label="Search project requests" placeholder="Search description, work package or person"
+             [value]="search()" (input)="search.set($any($event.target).value)">
+      <button class="button" type="button" [attr.aria-pressed]="!status()" (click)="status.set('')">All ({{ rows().length }})</button>
+      @for (key of statuses(); track key) {
+        <button class="button" type="button" [attr.aria-pressed]="status() === key" (click)="status.set(key)">
+          {{ labels[key] || key.replaceAll('_', ' ') }}
+        </button>
+      }
+    </div>
+    <dl class="register-totals" aria-live="polite">
+      <div><dt>Requests</dt><dd>{{ visible().length }} of {{ rows().length }}</dd></div>
+      <div><dt>Active</dt><dd>{{ summary().active }}</dd></div>
+      <div><dt>Estimated total</dt><dd>{{ npr(summary().estimated) }}</dd>
+        @if (summary().missing) { <small>{{ summary().missing }} without a complete estimate excluded</small> }
+      </div>
+      <div><dt>Approved and sent</dt><dd>{{ npr(summary().approved) }}</dd>
+        @if (summary().approvedMissing) { <small>{{ summary().approvedMissing }} without a complete estimate excluded</small> }
+      </div>
+    </dl>
+    @if (visible().length === 0) {
+      <p role="status">No matching requests.</p>
+      <button class="button" type="button" (click)="search.set(''); status.set('')">Clear filters</button>
+    } @else {
+      <div class="register-scroll" role="region" aria-label="Procurement requests" tabindex="0">
+        <table>
+          <thead><tr>
+            @for (key of keys; track key) {
+              <th scope="col" [attr.aria-sort]="sort().key === key ? (sort().descending ? 'descending' : 'ascending') : null">
+                <button type="button" (click)="sortBy(key)">{{ columns[key] }}
+                  @if (sort().key === key) { <span aria-hidden="true">{{ sort().descending ? '↓' : '↑' }}</span> }
+                </button>
+              </th>
+            }
+          </tr></thead>
+          <tbody>
+            @for (row of visible(); track row.id) {
+              <tr>
+                <td><a [href]="row.work_package_url" data-turbo="false">PR-{{ row.id }} · {{ row.description }}</a>
+                    <small>@if (row.revision) { Revision {{ row.revision }} · } {{ row.item_count }} {{ row.item_count === 1 ? 'item' : 'items' }}</small></td>
+                <td>#{{ row.work_package_id }} · {{ row.work_package_subject }}</td>
+                <td>{{ labels[row.status] || row.status.replaceAll('_', ' ') }}</td>
+                <td>{{ row.requester }}</td>
+                <td>{{ row.waiting_on || '—' }}</td>
+                <td class="amount">{{ npr(row.estimated_total) }}</td>
+                <td>{{ row.updated_at | date:'medium' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

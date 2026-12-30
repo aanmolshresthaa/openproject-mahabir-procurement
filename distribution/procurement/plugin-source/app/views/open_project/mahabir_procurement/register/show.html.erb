@@ -1,0 +1,5 @@
+<% html_title "Procurements", @project.name %>
+<% content_for :header_tags do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+<mahabir-procurement-register data-project-id="<%= @project.id %>" data-project-name="<%= @project.name %>"></mahabir-procurement-register>

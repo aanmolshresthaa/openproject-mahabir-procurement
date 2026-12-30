@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
+  get "projects/:project_id/procurements", to: "open_project/mahabir_procurement/register#show",
+      as: :mahabir_procurement_register
+  get "mahabir-procurement/projects/:project_id/requests", to: "open_project/mahabir_procurement/register#index",
+      constraints: { project_id: /[1-9][0-9]{0,18}/ }, defaults: { format: :json }
+
   scope "mahabir-procurement/requests/:procurement_request_id/attachments",
         constraints: { procurement_request_id: /[1-9][0-9]{0,18}/ }, defaults: { format: :json } do
     get "", to: "open_project/mahabir_procurement/request_access#attachments"

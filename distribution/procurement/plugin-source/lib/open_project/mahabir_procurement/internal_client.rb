@@ -24,14 +24,13 @@ module OpenProject
         path = "/internal/v1/inbox"
         path += "?before_id=#{before_id}" if before_id
         response = signed_get(path, "list_inbox_candidates", actor_id)
-        raise Unavailable unless response.code == "200"
+        read_listing(response)
+      end
 
-        payload = JSON.parse(response.body)
-        raise Unavailable unless payload.is_a?(Hash) && payload["requests"].is_a?(Array)
-
-        payload
-      rescue JSON::ParserError
-        raise Unavailable
+      def project_requests(actor_id:, project_id:, before_id:)
+        path = "/internal/v1/projects/#{project_id}/register"
+        path += "?before_id=#{before_id}" if before_id
+        read_listing(signed_get(path, "list_project_requests", actor_id, project_id: project_id))
       end
 
       def request_location(actor_id:, procurement_request_id:)
@@ -183,6 +182,18 @@ module OpenProject
       end
 
       private
+
+      def read_listing(response)
+        raise Unavailable unless response.code == "200"
+
+        payload = JSON.parse(response.body)
+        raise Unavailable unless payload.is_a?(Hash) && payload["requests"].is_a?(Array)
+
+        payload
+      rescue JSON::ParserError
+        raise Unavailable
+      end
+
 
       def attachments_path(scope)
         "/internal/v1/work-packages/#{scope.fetch(:work_package_id)}/requests/#{scope.fetch(:procurement_request_id)}/attachments"

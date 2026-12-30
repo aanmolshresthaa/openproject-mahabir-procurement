@@ -74,7 +74,7 @@
                   }
                 </label>
                 <label class="draft-form--field">
-                  <span>Estimated rate <span class="draft-form--muted">(optional)</span></span>
+                  <span>Estimated rate (NPR) <span class="draft-form--muted">(optional)</span></span>
                   <input type="text" inputmode="decimal" formControlName="estimated_unit_rate" maxlength="15">
                   @if (fieldError(item.controls.estimated_unit_rate, 'Enter a rate of zero or more with up to two decimal places.'); as message) {
                     <span class="draft-form--error">{{ message }}</span>
@@ -88,10 +88,13 @@
                   }
                 </label>
               </div>
-              <button class="button" type="button" (click)="removeItem(index)"
-                      [disabled]="form.controls.items.length === 1" [attr.aria-label]="'Remove item ' + (index + 1)">
-                Remove item
-              </button>
+              <div class="draft-form--item-footer">
+                <span>Line estimate <strong>{{ npr(estimateLine(item.getRawValue())) }}</strong></span>
+                <button class="button" type="button" (click)="removeItem(index)"
+                        [disabled]="form.controls.items.length === 1" [attr.aria-label]="'Remove item ' + (index + 1)">
+                  Remove item
+                </button>
+              </div>
             </fieldset>
           }
         </div>
@@ -101,15 +104,14 @@
         </button>
       </fieldset>
 
-      @if (estimatedTotal() !== undefined) {
-        <p role="status">
-          @if (estimatedTotal() === null) {
-            A saved estimate is available once every item has a rate.
-          } @else {
-            Saved estimated total <strong>{{ estimatedTotal() }}</strong>
-          }
-        </p>
-      }
+      <div class="draft-form--estimate" aria-live="polite">
+        <span>{{ form.controls.items.length }} {{ form.controls.items.length === 1 ? 'item' : 'items' }}</span>
+        @if (liveEstimate(); as total) {
+          <span>Estimated total <strong>{{ npr(total) }}</strong></span>
+        } @else {
+          <span>Enter a quantity and rate for every item to see the total.</span>
+        }
+      </div>
 
       @if (editingId(); as id) {
         <mahabir-procurement-attachments [requestId]="id" revision="draft" [version]="attachmentLockVersion"

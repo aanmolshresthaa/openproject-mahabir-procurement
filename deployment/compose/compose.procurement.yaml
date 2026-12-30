@@ -1,6 +1,6 @@
 # Apply after the existing MSI/OpenProject Compose file; use its existing project name.
 x-procurement-image: &procurement-image
-  image: local/openproject-procurement:${OPENPROJECT_VERSION:-18.0.2}-plugin${PROCUREMENT_PLUGIN_VERSION:-0.0.1}
+  image: local/openproject-procurement:${OPENPROJECT_VERSION:-18.0.2}-qa-pr3
 
 x-procurement-env: &procurement-env
   MAHABIR_PROCUREMENT_CONTEXT_KEY: ${PROCUREMENT_CONTEXT_KEY:?Set PROCUREMENT_CONTEXT_KEY}
@@ -9,7 +9,7 @@ x-procurement-env: &procurement-env
   MAHABIR_PROCUREMENT_MAILBOX: ${PROCUREMENT_MAILBOX:?Set PROCUREMENT_MAILBOX}
 
 x-api-image: &api-image
-  image: ghcr.io/aanmolshresthaa/openproject-mahabir-procurement-api:${PROCUREMENT_PLUGIN_VERSION:-0.0.1}
+  image: local/openproject-procurement-api:qa-pr3
 
 networks:
   procurement-storage:
@@ -41,12 +41,10 @@ services:
     <<: *procurement-image
     environment: *procurement-env
     build: !override
-      context: 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#build-v1:deployment/openproject'
-      dockerfile: Dockerfile
+      context: 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#compose-v3.01'
+      dockerfile: deployment/openproject/Dockerfile
       args:
         OPENPROJECT_VERSION: ${OPENPROJECT_VERSION:-18.0.2}
-        PROCUREMENT_PLUGIN_VERSION: ${PROCUREMENT_PLUGIN_VERSION:-0.0.1}
-        PROCUREMENT_PLUGIN_SHA256: ${PROCUREMENT_PLUGIN_SHA256:?Set the published gem checksum}
     depends_on:
       seeder:
         condition: service_completed_successfully
@@ -97,6 +95,9 @@ services:
 
   procurement-migrate:
     <<: *api-image
+    build:
+      context: 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#compose-v3.01:distribution/procurement/procurement-service'
+      dockerfile: Dockerfile
     restart: 'no'
     environment:
       DATABASE_URL: postgresql://procurement_migrator:${PROC_MIGRATOR_PASSWORD:?Set PROC_MIGRATOR_PASSWORD}@procurement-db/procurement_dev
@@ -108,6 +109,7 @@ services:
 
   procurement:
     <<: *api-image
+    pull_policy: never
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://procurement_app:${PROC_APP_PASSWORD:?Set PROC_APP_PASSWORD}@procurement-db/procurement_dev

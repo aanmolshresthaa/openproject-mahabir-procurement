@@ -1,0 +1,59 @@
+<% cell = "padding:9px 5px;border-bottom:1px solid #d8dee4;vertical-align:top;overflow-wrap:anywhere" %>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#fff;color:#1f2328;font:14px/1.5 Helvetica,Arial,sans-serif">
+  <tr><td style="padding:12px 0">
+    <h1 style="margin:0 0 6px;font-size:20px;line-height:1.35;overflow-wrap:anywhere"><%= @heading %></h1>
+    <p style="margin:0 0 16px;color:#495766"><strong><%= @instruction %></strong> · PR-<%= @request_id %> · Revision <%= @revision %></p>
+    <% if @form %>
+      <p>Approved requisition <strong><%= @form.fetch(:reference) %></strong></p>
+      <p>Please arrange the items below using the attached Project Requisition Form.
+        Mark availability in store as Yes or No and add purchase instructions in Remarks.</p>
+      <p>Attachment: <strong><%= @form.fetch(:filename) %></strong></p>
+    <% end %>
+    <% if @reason.present? %>
+      <p style="padding:12px;background:#fff6de;white-space:pre-wrap;overflow-wrap:anywhere"><strong>Reason:</strong> <%= @reason %></p>
+    <% end %>
+    <a style="background:#1a67a3;color:#fff;display:inline-block;border-radius:4px;padding:9px 15px;text-decoration:none" href="<%= @request_url %>">Open request</a>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0">
+      <% @people.each do |role, names| %>
+        <tr>
+          <td style="padding:3px 16px 3px 0;color:#59636e;vertical-align:top"><%= role %></td>
+          <td style="padding:3px 0"><%= names %></td>
+        </tr>
+      <% end %>
+    </table>
+    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px">
+      <thead>
+        <tr style="background:#f1f4f8;color:#374454">
+          <th scope="col" align="left" style="<%= cell %>">Item</th>
+          <th scope="col" align="right" style="<%= cell %>">Quantity</th>
+          <th scope="col" align="right" style="<%= cell %>">Unit rate (NPR)</th>
+          <th scope="col" align="right" style="<%= cell %>">Amount (NPR)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @lines.each do |line| %>
+          <tr>
+            <td style="<%= cell %>"><%= line[:description] %>
+              <% if line[:note].present? %>
+                <div style="color:#59636e;white-space:pre-wrap"><%= line[:note] %></div>
+              <% end %>
+            </td>
+            <td align="right" style="<%= cell %>"><%= line[:quantity] %></td>
+            <td align="right" style="<%= cell %>"><%= line[:rate] %></td>
+            <td align="right" style="<%= cell %>"><%= line[:amount] %></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="2" align="left" style="<%= cell %>">Estimated total</th>
+          <td colspan="2" align="right" style="<%= cell %>"><strong><%= @total %></strong></td>
+        </tr>
+      </tfoot>
+    </table>
+    <p style="margin:22px 0 0;color:#59636e;font-size:12px">
+      Mahavir Shree International · Procurement, sent from OpenProject.<br>
+      <a style="color:#1a67a3;word-break:break-all" href="<%= @request_url %>"><%= @request_url %></a>
+    </p>
+  </td></tr>
+</table>

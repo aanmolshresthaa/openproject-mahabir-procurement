@@ -1,22 +1,30 @@
-<%= @instruction %>
-
-<%= @snapshot["title"].presence || "Untitled procurement request" %>
-Submitted revision <%= @revision %>
+<%= @heading %>
+<%= @instruction %> · PR-<%= @request_id %> · Revision <%= @revision %>
+<% if @form %>
+Approved requisition <%= @form.fetch(:reference) %>
+Please arrange the items below using the attached Project Requisition Form.
+Mark availability in store as Yes or No and add purchase instructions in Remarks.
+Attachment: <%= @form.fetch(:filename) %>
+<% end %>
 <% if @reason.present? %>
-
-Reason
-<%= @reason %>
+Reason: <%= @reason %>
 <% end %>
 
-Items
-<% @snapshot.fetch("items").each do |item| %>
-- <%= item.fetch("description") %> · <%= item.fetch("quantity") %> <%= item.fetch("unit") %><% if item["estimated_unit_rate"] %> · estimated unit rate <%= item["estimated_unit_rate"] %><% end %>
-<% if item["note"].present? %>  <%= item["note"] %>
-<% end %>
-<% end %>
-<% if @snapshot["estimated_total"] %>
-Estimated total <%= @snapshot["estimated_total"] %>
+Open request: <%= @request_url %>
+
+<% @people.each do |role, names| %>
+<%= role %>: <%= names %>
 <% end %>
 
-Open the request in OpenProject
-<%= @request_url %>
+Items (NPR)
+<% @lines.each_with_index do |line, index| %>
+<%= index + 1 %>. <%= line[:description] %>
+   <%= line[:quantity] %> · Unit rate: <%= line[:rate] %> · Amount: <%= line[:amount] %>
+<% if line[:note].present? %>
+   <%= line[:note] %>
+<% end %>
+<% end %>
+
+Estimated total: <%= @total %>
+
+Mahavir Shree International · Procurement, sent from OpenProject.

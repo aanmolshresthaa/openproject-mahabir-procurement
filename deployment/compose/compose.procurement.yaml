@@ -41,7 +41,7 @@ services:
     <<: *procurement-image
     environment: *procurement-env
     build: !override
-      context: 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#compose-v3.01'
+      context: 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#3.0x'
       dockerfile: deployment/openproject/Dockerfile
       args:
         OPENPROJECT_VERSION: ${OPENPROJECT_VERSION:-18.0.2}
@@ -96,7 +96,7 @@ services:
   procurement-migrate:
     <<: *api-image
     build:
-      context: 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#compose-v3.01:distribution/procurement/procurement-service'
+      context: 'https://github.com/aanmolshresthaa/openproject-mahabir-procurement.git#3.0x:distribution/procurement/procurement-service'
       dockerfile: Dockerfile
     restart: 'no'
     environment:

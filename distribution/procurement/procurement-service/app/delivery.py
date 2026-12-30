@@ -127,7 +127,10 @@ def nepal_date(timestamp):
 def claim_event(connection, project_id, work_package_id, actor_id, request_id, event_id, retry_failed=False):
     status = lock_request(connection, project_id, work_package_id, request_id)
     event = connection.execute("""
-        SELECT e.message, v.revision_number, v.snapshot,
+        SELECT e.message, v.revision_number, v.snapshot, v.submitted_by_user_id,
+               (SELECT jsonb_agg(jsonb_build_object('stage', a.stage, 'user_id', a.openproject_user_id)
+                                 ORDER BY a.id)
+                FROM revision_assignments a WHERE a.revision_id = v.id) AS assignments,
                v.revision_number = (SELECT max(revision_number) FROM request_revisions WHERE request_id = e.request_id) AS latest
         FROM procurement_events e JOIN request_revisions v ON v.id = e.revision_id
         WHERE e.id = %s AND e.request_id = %s AND e.actor_user_id = %s
@@ -170,7 +173,9 @@ def claim_event(connection, project_id, work_package_id, actor_id, request_id, e
                 "id": attempt["id"], "purpose": intent["purpose"], "recipient": intent["recipient_address"],
                 "revision_number": event["revision_number"], "snapshot": event["snapshot"], "reason": event["message"],
             })
+    participants = [{"stage": "requester", "user_id": event["submitted_by_user_id"]}, *(event["assignments"] or [])]
     for attempt in attempts:
+        attempt["participants"] = participants
         if attempt["purpose"] == "procurement_handoff":
             attempt["signoffs"] = requisition_signoffs(connection, request_id, attempt["revision_number"])
     return {"status": status, "attempts": attempts, "outcomes": [intent["outcome"] for intent in intents]}

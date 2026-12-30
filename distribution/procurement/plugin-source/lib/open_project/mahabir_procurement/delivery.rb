@@ -52,10 +52,11 @@ module OpenProject
       def send_message(attempt)
         return "failed" unless @request_url
 
-        if attempt["purpose"] == "procurement_handoff"
-          package = WorkPackage.find_by(id: @scope.fetch(:work_package_id), project_id: @scope.fetch(:project_id))
-          return "failed" unless package
+        package = WorkPackage.find_by(id: @scope.fetch(:work_package_id), project_id: @scope.fetch(:project_id))
+        return "failed" unless package
 
+        attempt = attempt.merge("project_name" => package.project.name)
+        if attempt["purpose"] == "procurement_handoff"
           form = ProjectRequisition.new(package, @scope.fetch(:procurement_request_id), attempt)
           attempt = attempt.merge("requisition" => form.attachment)
         end

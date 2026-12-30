@@ -12,10 +12,9 @@ module OpenProject
       MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       NS = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }.freeze
       ROLES = { "requester" => "requested", "reviewer" => "verified", "final_approver" => "approved" }.freeze
-      ITEM_FIELDS = {
-        "boq" => "boq", "boq no." => "boq", "availability in store" => "stock",
-        "stock" => "stock", "deadline" => "deadline", "deadline for item" => "deadline"
-      }.freeze
+      # The storekeeper records availability after receiving the editable Word form.
+      MANUAL_FIELDS = ["availability in store", "availability in store (yes/no)", "stock",
+                       "deadline", "deadline for item"].freeze
 
       def initialize(package, request_id, attempt)
         @package = package
@@ -66,19 +65,22 @@ module OpenProject
 
       def item_fields(item, position)
         quantity = item.fetch("quantity").to_s.sub(/(\.\d*?)0+\z/, '\\1').delete_suffix(".")
-        fields = { "serial" => "#{position}.", "boq" => "", "stock" => "", "deadline" => "",
+        fields = { "serial" => "#{position}.", "boq" => "", "description" => item.fetch("description"),
                    "quantity" => "#{quantity} #{item.fetch('unit')}" }
-        # Optional labels in the existing note need no database or UI migration.
-        notes = item["note"].to_s.lines.filter_map do |line|
-          label, _, content = line.partition(":")
-          key = ITEM_FIELDS[label.strip.downcase]
-          if key && content.present? && fields[key].blank?
-            fields[key] = content.strip
+        remarks = item["note"].to_s.lines.filter_map do |line|
+          label, separator, content = line.partition(":")
+          next line.strip.presence if separator.empty?
+
+          key = label.strip.downcase
+          next if MANUAL_FIELDS.include?(key)
+          if ["boq", "boq no."].include?(key) && fields["boq"].blank?
+            fields["boq"] = content.strip
             next
           end
-          line.strip.presence
+
+          %w[remarks remark].include?(key) ? content.strip.presence : line.strip.presence
         end
-        fields.merge("description" => [item.fetch("description"), *notes].join("\n"))
+        fields.merge("remarks" => remarks.join("\n"))
       end
 
       def approval_rows(table)

@@ -4,7 +4,7 @@
     <h1 style="margin:0 0 16px;font-size:18px;line-height:1.35"><%= @form.fetch(:heading) %></h1>
     <p>Dear Procurement Team,</p>
     <p>Please use the attached <strong>Project Requisition Form</strong> to arrange the items listed for this project.
-      Check stock before placing an order and confirm any missing deadlines with the requester.</p>
+      Please mark each item’s availability in store as Yes or No. Use the Remarks column for any purchase instructions.</p>
     <p style="margin:18px 0;padding:12px 14px;background:#f4f6f8;border:1px solid #d8dee4;border-radius:4px">
       <strong><%= @form.fetch(:filename) %></strong><br>
       <%= pluralize(@form.fetch(:count), "item") %><% if @snapshot["estimated_total"].present? %> · Estimated total: NPR <%= @snapshot.fetch("estimated_total") %><% end %>

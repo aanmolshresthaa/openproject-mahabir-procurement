@@ -18,6 +18,7 @@ interface InboxPage {
   projects:{ id:number; name:string }[];
   total:string;
   unpriced:number;
+  global_action_count?:number;
   action_count:number;
   waiting_count:number;
   requests:InboxRequest[];

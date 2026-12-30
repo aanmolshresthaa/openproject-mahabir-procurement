@@ -43,6 +43,7 @@ module OpenProject
       end
 
       def inbox_page(bucket, before_id, counts_only)
+        global_action_count = 0
         counts = { "action" => 0, "waiting" => 0 }
         rows = []
         projects = {}
@@ -57,12 +58,14 @@ module OpenProject
           visible = visible_rows(candidates.fetch("requests"))
           people = counts_only ? {} : visible_people(visible)
           visible.each do |candidate, work_package|
+            # Count only visible requests, before applying the inbox page's filters.
+            kind = candidate.fetch("bucket")
+            global_action_count += 1 if kind == "action"
             projects[work_package.project_id] = work_package.project.name unless counts_only
             next if project_id && project_id != work_package.project_id
             row = counts_only ? nil : listing_row(candidate, work_package, people)
             next if !counts_only && !search.empty? && !search_match?(row, search)
 
-            kind = candidate.fetch("bucket")
             counts[kind] += 1
             unless counts_only
               if candidate["estimated_total"]
@@ -86,7 +89,8 @@ module OpenProject
         end
 
         page = rows.first(PAGE_SIZE)
-        { action_count: counts["action"], waiting_count: counts["waiting"], requests: page,
+        { global_action_count: global_action_count,
+          action_count: counts["action"], waiting_count: counts["waiting"], requests: page,
           total: totals[bucket].to_d.to_s("F"), unpriced: unpriced[bucket],
           projects: projects.map { |id, name| { id: id, name: name } }.sort_by { |project| project[:name] },
           next_before_id: rows.length > PAGE_SIZE ? page.last.fetch("id") : nil }

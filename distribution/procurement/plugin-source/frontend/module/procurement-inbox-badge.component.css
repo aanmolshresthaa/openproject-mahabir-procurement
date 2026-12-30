@@ -1,9 +1,21 @@
+:host {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
 .procurement-inbox-badge {
-  background: var(--bgColor-accent-muted, #ddf4ff);
-  border-radius: 1em;
-  color: var(--fgColor-accent, #0969da);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  margin-inline-start: 0.5rem;
+  padding-inline: 0.375rem;
+  border-radius: 1rem;
+  background: var(--bgColor-danger-emphasis, #cf222e);
+  color: var(--fgColor-onEmphasis, #fff);
   font-size: 0.75rem;
   font-weight: 700;
-  margin-inline-start: 0.35rem;
-  padding: 0.125em 0.5em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }

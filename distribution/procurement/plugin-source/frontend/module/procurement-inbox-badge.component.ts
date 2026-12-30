@@ -10,9 +10,9 @@ import { ProcurementInboxService } from './procurement-inbox.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (count$ | async; as count) {
-      <span class="procurement-inbox-badge" data-turbo-temporary>
+      <span class="procurement-inbox-badge">
         <span aria-hidden="true">{{ count }}</span>
-        <span class="sr-only">{{ count }} procurement requests require action</span>
+        <span class="sr-only">{{ count }} procurement {{ count === 1 ? 'request requires' : 'requests require' }} action</span>
       </span>
     }
   `,
@@ -20,6 +20,6 @@ import { ProcurementInboxService } from './procurement-inbox.service';
 })
 export class ProcurementInboxBadgeComponent {
   readonly count$ = inject(ProcurementInboxService).state$.pipe(
-    map((state) => state.state === 'ready' ? state.page.action_count : 0),
+    map((state) => state.state === 'ready' ? state.page.global_action_count ?? state.page.action_count : 0),
   );
 }

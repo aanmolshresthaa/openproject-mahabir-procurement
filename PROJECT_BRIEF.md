@@ -1,4 +1,4 @@
-# Mahabir International Procurement Plugin — Agent Brief
+# Mahavir Shree International Procurement Plugin — Agent Brief
 
 ## Purpose
 
@@ -7,7 +7,7 @@ Add procurement requests to OpenProject work packages without storing procuremen
 ## Architecture
 
 - **OpenProject 17.0.2**: self-hosted demo and native UI integration.
-- **Ruby plugin** (`plugins/openproject-mahabir-procurement`): registers OpenProject menus/work-package tab, supplies authenticated OpenProject context, proxies requests to the procurement service, and sends email synchronously.
+- **Ruby plugin** (`plugins/openproject-mahavir-procurement`): registers OpenProject menus/work-package tab, supplies authenticated OpenProject context, proxies requests to the procurement service, and sends email synchronously.
 - **FastAPI service** (`procurement-service`): owns procurement validation, workflow, UI pages, and API.
 - **Separate PostgreSQL containers**: `openproject-db` and `procurement-db` have separate credentials and volumes.
 - **Mailpit**: captures local demo SMTP at <http://localhost:8025>.
@@ -42,12 +42,13 @@ OpenProject IDs are references only; no foreign-key connection crosses the datab
 ## Main Entry Points
 
 - Work-package tab: `/projects/:project/work_packages/:id/procurement`
-- Global inbox: `/mahabir_procurement/inbox`
+- Global inbox: `/mahavir_procurement/inbox`
 - Project register: `/projects/:project/procurements`
-- Rails proxy: `/mahabir_procurement/api/*path`
+- Rails proxy: `/mahavir_procurement/api/*path`
 - FastAPI implementation: `procurement-service/app/main.py`
-- OpenProject controller: `plugins/openproject-mahabir-procurement/app/controllers/mahabir_procurement_controller.rb`
-- OpenProject frontend registration: `plugins/openproject-mahabir-procurement/frontend/module/main.ts`
+- Shared UI styles and helpers: `procurement-service/app/styles.css`, `procurement-service/app/common.js` (served through the proxy as `/mahavir_procurement/api/styles-css` and `/mahavir_procurement/api/common-javascript`)
+- OpenProject controller: `plugins/openproject-mahavir-procurement/app/controllers/mahavir_procurement_controller.rb`
+- OpenProject frontend registration: `plugins/openproject-mahavir-procurement/frontend/module/main.ts`
 - Database schema: `procurement-service/db/init.sql`
 
 ## Run and Verify

@@ -2,14 +2,14 @@
 
 require "net/http"
 
-class MahabirProcurementController < ApplicationController
+class MahavirProcurementController < ApplicationController
   before_action :require_login
   before_action :find_project_by_project_id,
                 only: %i[project_index project_frame project_context project_requests]
   before_action :ensure_project_procurement_access,
                 only: %i[project_index project_frame project_context project_requests]
-  menu_item :mahabir_procurement_inbox, only: :inbox
-  menu_item :mahabir_project_procurements, only: :project_index
+  menu_item :mahavir_procurement_inbox, only: :inbox
+  menu_item :mahavir_project_procurements, only: :project_index
   authorization_checked! :show, :inbox, :inbox_frame, :inbox_context,
                          :action_items, :inbox_count, :context,
                          :notification_count, :proxy_api, :project_index,
@@ -149,7 +149,7 @@ class MahabirProcurementController < ApplicationController
     recipient = notification_recipient(action, snapshot)
     return if recipient.blank?
 
-    MahabirProcurementMailer.workflow_notification(
+    MahavirProcurementMailer.workflow_notification(
       recipient: recipient,
       snapshot: snapshot,
       action: action,

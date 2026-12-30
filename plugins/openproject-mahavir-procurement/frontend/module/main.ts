@@ -16,7 +16,7 @@ export function workPackageProcurementActionCount(
   const http = injector.get(HttpClient);
   return timer(0, 15000).pipe(
     switchMap(() => http.get<{ count:number }>(
-      `/mahabir_procurement/notification_count?work_package_id=${workPackage.id}`,
+      `/mahavir_procurement/notification_count?work_package_id=${workPackage.id}`,
     )),
     map((response) => Number(response.count) || 0),
     catchError(() => of(0)),
@@ -24,7 +24,7 @@ export function workPackageProcurementActionCount(
 }
 
 @Component({
-  selector: 'mahabir-procurement-tab',
+  selector: 'mahavir-procurement-tab',
   standalone: false,
   template: `
     <div *ngIf="loading" style="padding:24px">Loading procurement…</div>
@@ -32,7 +32,7 @@ export function workPackageProcurementActionCount(
       style="width:100%;height:900px;border:0;background:#f6f8fa"></iframe>
   `,
 })
-export class MahabirProcurementTabComponent implements TabComponent, OnInit, OnDestroy {
+export class MahavirProcurementTabComponent implements TabComponent, OnInit, OnDestroy {
   @Input() workPackage:WorkPackageResource;
   url:SafeResourceUrl|null = null;
   loading = true;
@@ -66,21 +66,21 @@ export class MahabirProcurementTabComponent implements TabComponent, OnInit, OnD
       user_name: current.name || 'OpenProject user',
       users: JSON.stringify(users),
     });
-    this.url = this.sanitizer.bypassSecurityTrustResourceUrl(`/mahabir_procurement?${params}`);
+    this.url = this.sanitizer.bypassSecurityTrustResourceUrl(`/mahavir_procurement?${params}`);
     this.loading = false;
   }
 }
 
 @NgModule({
   imports: [OpSharedModule],
-  declarations: [MahabirProcurementTabComponent],
+  declarations: [MahavirProcurementTabComponent],
 })
 export class PluginModule {
   constructor(injector:Injector) {
     injector.get(WorkPackageTabsService).registerBefore('watchers', {
       id: 'procurement',
       name: 'Procurement',
-      component: MahabirProcurementTabComponent,
+      component: MahavirProcurementTabComponent,
       count: workPackageProcurementActionCount,
       showCountAsBubble: true,
     });
@@ -88,16 +88,16 @@ export class PluginModule {
     const http = injector.get(HttpClient);
     let inboxCount = 0;
     const renderInboxBadge = () => {
-      document.querySelectorAll<HTMLAnchorElement>('a[href$="/mahabir_procurement/inbox"]').forEach((link) => {
+      document.querySelectorAll<HTMLAnchorElement>('a[href$="/mahavir_procurement/inbox"]').forEach((link) => {
         const title = link.querySelector<HTMLElement>('.op-menu--item-title') || link;
-        let badge = link.querySelector<HTMLElement>('[data-mahabir-procurement-count]');
+        let badge = link.querySelector<HTMLElement>('[data-mahavir-procurement-count]');
         if (inboxCount < 1) {
           badge?.remove();
           return;
         }
         if (!badge) {
           badge = document.createElement('span');
-          badge.dataset.mahabirProcurementCount = 'true';
+          badge.dataset.mahavirProcurementCount = 'true';
           badge.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:8px;border-radius:999px;background:#d1242f;color:#fff;font-size:12px;font-weight:700;line-height:20px';
           title.appendChild(badge);
         }
@@ -117,7 +117,7 @@ export class PluginModule {
     };
 
     timer(0, 15000).pipe(
-      switchMap(() => http.get<{ count:number }>('/mahabir_procurement/inbox_count')),
+      switchMap(() => http.get<{ count:number }>('/mahavir_procurement/inbox_count')),
       map((response) => Number(response.count) || 0),
       catchError(() => of(0)),
     ).subscribe((count) => {

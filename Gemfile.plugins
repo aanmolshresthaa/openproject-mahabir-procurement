@@ -1,5 +1,5 @@
 group :opf_plugins do
-  gem "openproject-mahabir-procurement",
-      path: "/app/vendor/plugins/openproject-mahabir-procurement",
-      require: "open_project/mahabir_procurement"
+  gem "openproject-mahavir-procurement",
+      path: "/app/vendor/plugins/openproject-mahavir-procurement",
+      require: "open_project/mahavir_procurement"
 end

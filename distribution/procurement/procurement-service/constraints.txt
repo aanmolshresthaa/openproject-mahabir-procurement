@@ -13,6 +13,7 @@ httpx==0.28.1
 idna==3.20
 Mako==1.4.3
 MarkupSafe==3.0.4
+nepali-datetime==1.0.8.5
 psycopg==3.2.9
 psycopg-binary==3.2.9
 pydantic==2.14.3

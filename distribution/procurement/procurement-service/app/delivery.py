@@ -93,6 +93,37 @@ def due_events(connection):
     """, (Jsonb(DELIVERY_STATES),)).fetchall()
 
 
+def requisition_signoffs(connection, request_id, revision_number):
+    # Read the people who acted on this specific submission. A later edit
+    # to the draft or its assignments must never change a handoff document.
+    rows = connection.execute("""
+        SELECT v.submitted_by_user_id AS user_id, 'requester' AS stage, v.submitted_at AS recorded_at
+        FROM request_revisions v WHERE v.request_id = %s AND v.revision_number = %s
+        UNION ALL
+        SELECT a.openproject_user_id, a.stage, d.decided_at
+        FROM request_revisions v
+        JOIN revision_assignments a ON a.revision_id = v.id
+        JOIN request_decisions d ON d.revision_assignment_id = a.id AND d.outcome = 'approved'
+        WHERE v.request_id = %s AND v.revision_number = %s
+        ORDER BY recorded_at, user_id
+    """, (request_id, revision_number, request_id, revision_number)).fetchall()
+    return [{"stage": row["stage"], "user_id": row["user_id"],
+             "date": nepal_date(row["recorded_at"])} for row in rows]
+
+
+def nepal_date(timestamp):
+    from datetime import timedelta, timezone
+
+    import nepali_datetime
+
+    local = timestamp.astimezone(timezone(timedelta(hours=5, minutes=45))).date()
+    try:
+        bs = nepali_datetime.date.from_datetime_date(local)
+        return f"{bs.year:04d}/{bs.month:02d}/{bs.day:02d}"
+    except (ValueError, OverflowError):
+        return f"{local.isoformat()} AD"
+
+
 def claim_event(connection, project_id, work_package_id, actor_id, request_id, event_id, retry_failed=False):
     status = lock_request(connection, project_id, work_package_id, request_id)
     event = connection.execute("""
@@ -139,6 +170,9 @@ def claim_event(connection, project_id, work_package_id, actor_id, request_id, e
                 "id": attempt["id"], "purpose": intent["purpose"], "recipient": intent["recipient_address"],
                 "revision_number": event["revision_number"], "snapshot": event["snapshot"], "reason": event["message"],
             })
+    for attempt in attempts:
+        if attempt["purpose"] == "procurement_handoff":
+            attempt["signoffs"] = requisition_signoffs(connection, request_id, attempt["revision_number"])
     return {"status": status, "attempts": attempts, "outcomes": [intent["outcome"] for intent in intents]}
 
 

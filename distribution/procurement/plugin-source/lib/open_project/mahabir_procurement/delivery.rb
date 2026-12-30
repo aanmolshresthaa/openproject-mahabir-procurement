@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "net/smtp"
+require "open_project/mahabir_procurement/project_requisition"
 
 module OpenProject
   module MahabirProcurement
@@ -51,6 +52,13 @@ module OpenProject
       def send_message(attempt)
         return "failed" unless @request_url
 
+        if attempt["purpose"] == "procurement_handoff"
+          package = WorkPackage.find_by(id: @scope.fetch(:work_package_id), project_id: @scope.fetch(:project_id))
+          return "failed" unless package
+
+          form = ProjectRequisition.new(package, @scope.fetch(:procurement_request_id), attempt)
+          attempt = attempt.merge("requisition" => form.attachment)
+        end
         delivery = ProcurementMailer.workflow(attempt, @scope.fetch(:procurement_request_id), @request_url)
         message = delivery.message
         return "failed" unless message.perform_deliveries && message.delivery_method.is_a?(Mail::SMTP)
@@ -64,6 +72,9 @@ module OpenProject
         message.delivery_method.settings.merge!(open_timeout: 3, read_timeout: 5)
         delivery.deliver_now
         "accepted"
+      rescue ProjectRequisition::GenerationError
+        Rails.logger.error("Could not generate the procurement handoff document")
+        "failed"
       rescue Net::OpenTimeout, SocketError, Errno::ECONNREFUSED
         "retryable_failure"
       rescue Net::SMTPAuthenticationError, Net::SMTPSyntaxError, Net::SMTPFatalError

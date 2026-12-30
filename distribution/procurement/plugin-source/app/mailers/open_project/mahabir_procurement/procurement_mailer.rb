@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "open_project/mahabir_procurement/project_requisition"
+
 module OpenProject
   module MahabirProcurement
     class ProcurementMailer < ActionMailer::Base
@@ -19,7 +21,14 @@ module OpenProject
         @snapshot = attempt.fetch("snapshot")
         @reason = attempt["reason"]
         @request_url = request_url
-        mail(to: attempt.fetch("recipient"), subject: "[Procurement] #{@instruction} · ##{request_id}, revision #{@revision}")
+        if attempt.fetch("purpose") == "procurement_handoff"
+          @form = attempt.fetch("requisition")
+          attachments[@form.fetch(:filename)] = { mime_type: ProjectRequisition::MIME, content: @form.fetch(:bytes) }
+          subject = "#{@form.fetch(:heading)} | Approved requisition #{@form.fetch(:reference)} · Rev #{@revision}"
+          mail(to: attempt.fetch("recipient"), subject: subject, template_name: "handoff")
+        else
+          mail(to: attempt.fetch("recipient"), subject: "[Procurement] #{@instruction} · ##{request_id}, revision #{@revision}")
+        end
       end
     end
   end

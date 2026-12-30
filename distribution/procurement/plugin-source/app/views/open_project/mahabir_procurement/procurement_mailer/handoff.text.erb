@@ -1,0 +1,15 @@
+<%= @form.fetch(:heading) %>
+Approved requisition <%= @form.fetch(:reference) %> · Revision <%= @revision %>
+
+Dear Procurement Team,
+
+Please use the attached Project Requisition Form to arrange the items listed for this project. Check stock before placing an order and confirm any missing deadlines with the requester.
+
+Attachment: <%= @form.fetch(:filename) %>
+Items: <%= @form.fetch(:count) %>
+<% if @snapshot["estimated_total"].present? %>Estimated total: NPR <%= @snapshot.fetch("estimated_total") %>
+<% end %>
+Open the approved request in OpenProject
+<%= @request_url %>
+
+Mahavir Shree International

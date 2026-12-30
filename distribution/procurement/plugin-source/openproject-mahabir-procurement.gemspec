@@ -12,6 +12,7 @@ Gem::Specification.new do |spec|
                      "Requires OpenProject core to run."
   spec.license = "GPL-3.0-only"
   spec.add_dependency "jwt", "~> 3.1"
+  spec.add_dependency "rubyzip", ">= 2.3", "< 4"
   spec.require_paths = ["lib"]
   spec.files = Dir.chdir(__dir__) do
     Dir["{lib,app,frontend}/**/*"].select { |path| File.file?(path) } +

@@ -1,0 +1,18 @@
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;color:#1f2328;font:14px/1.5 Helvetica,Arial,sans-serif">
+  <tr><td style="padding:8px 0">
+    <p style="margin:0 0 3px;font-size:13px;color:#59636e">Approved requisition <%= @form.fetch(:reference) %> · Revision <%= @revision %></p>
+    <h1 style="margin:0 0 16px;font-size:18px;line-height:1.35"><%= @form.fetch(:heading) %></h1>
+    <p>Dear Procurement Team,</p>
+    <p>Please use the attached <strong>Project Requisition Form</strong> to arrange the items listed for this project.
+      Check stock before placing an order and confirm any missing deadlines with the requester.</p>
+    <p style="margin:18px 0;padding:12px 14px;background:#f4f6f8;border:1px solid #d8dee4;border-radius:4px">
+      <strong><%= @form.fetch(:filename) %></strong><br>
+      <%= pluralize(@form.fetch(:count), "item") %><% if @snapshot["estimated_total"].present? %> · Estimated total: NPR <%= @snapshot.fetch("estimated_total") %><% end %>
+    </p>
+    <a style="color:white;background:#1a67a3;border-radius:4px;display:inline-block;padding:8px 14px;text-decoration:none" href="<%= @request_url %>">Open approved request</a>
+    <p style="margin:22px 0 0;padding-top:12px;border-top:1px solid #d8dee4;color:#59636e;font-size:12px">
+      Mahavir Shree International · Procurement, sent from OpenProject.<br>
+      <a style="color:#1a67a3;word-break:break-all" href="<%= @request_url %>"><%= @request_url %></a>
+    </p>
+  </td></tr>
+</table>
